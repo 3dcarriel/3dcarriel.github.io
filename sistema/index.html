@@ -94,6 +94,11 @@
   @media(max-width:560px){.formGrid{grid-template-columns:1fr}}
   .formGrid .full{grid-column:1/-1}
   .rowBtns{display:flex; gap:.6rem; flex-wrap:wrap; margin-top:.9rem}
+  .btn[disabled]{opacity:.45; pointer-events:none}
+  .dangerCard{border-color:rgba(229,72,77,.45)}
+  .modalOverlay{position:fixed; inset:0; background:rgba(0,0,0,.72); display:flex; align-items:center; justify-content:center; z-index:60; padding:1rem}
+  .modalBox{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:1.3rem; width:100%; max-width:430px}
+  .modalBox input{width:100%}
   .item{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:.9rem 1rem; margin-bottom:.65rem}
   .item .t{font-weight:700}
   .item .s{color:var(--muted); font-size:.86rem; margin-top:.15rem}
@@ -185,7 +190,7 @@
     <button data-view="clientes"><span class="ico">👥</span>Clientes</button>
     <button data-view="financeiro"><span class="ico">💰</span>Financeiro</button>
     <button data-view="planos"><span class="ico">⭐</span>Planos</button>
-    <button data-view="conta"><span class="ico">⚙️</span>Conta</button>
+    <button data-view="conta"><span class="ico">⚙️</span>Conta e assinatura</button>
   </nav>
 
   <main>
@@ -374,35 +379,75 @@
       </div>
     </section>
 
-    <!-- CONTA -->
+    <!-- CONTA E ASSINATURA -->
     <section id="view-conta" class="view hidden">
-      <h2>Sua conta e seus dados</h2>
-      <p class="lead">Tudo o que você cadastra fica salvo automaticamente nesta conta, na nuvem — entre de qualquer aparelho com seu login e encontre tudo.</p>
-      <div class="card" style="margin-bottom:1.1rem">
-        <div class="kv"><span class="k">Nome</span><span id="accName">—</span></div>
-        <div class="kv"><span class="k">E-mail</span><span id="accEmail">—</span></div>
-        <div class="kv"><span class="k">Plano</span><span id="accPlan">—</span></div>
-        <div class="kv"><span class="k">Conta criada em</span><span id="accCreated">—</span></div>
-      </div>
+      <h2>Conta e assinatura</h2>
+      <p class="lead">Seu perfil, sua assinatura e a segurança da conta. Tudo o que você cadastra fica salvo automaticamente nesta conta, na nuvem — entre de qualquer aparelho com seu login e encontre tudo.</p>
+
+      <!-- PERFIL -->
       <div class="formCard">
-        <h3 style="margin-bottom:.8rem">Alterar nome</h3>
+        <h3 style="margin-bottom:.8rem">Perfil</h3>
         <form id="nameForm">
-          <div class="field"><label>Novo nome</label><input id="newName" required></div>
+          <div class="field"><label>Nome</label><input id="newName" required></div>
           <button class="btn btn-ghost btn-small" type="submit">Salvar nome</button>
         </form>
+        <div style="margin-top:1rem">
+          <div class="kv"><span class="k">E-mail</span><span id="accEmail">—</span></div>
+          <div class="kv"><span class="k">Forma de acesso</span><span id="accProvider">—</span></div>
+          <div class="kv"><span class="k">Conta criada em</span><span id="accCreated">—</span></div>
+        </div>
       </div>
+
+      <!-- ASSINATURA -->
+      <div class="formCard">
+        <h3 style="margin-bottom:.8rem">Assinatura</h3>
+        <div id="subStatus"></div>
+        <div class="rowBtns">
+          <button class="btn btn-orange btn-small" type="button" data-goto="planos">Assinar ou trocar de plano</button>
+          <button class="btn btn-ghost btn-small" type="button" id="btnMpManage">Gerenciar ou cancelar no Mercado Pago</button>
+        </div>
+        <p class="statLbl" id="mpNote" style="margin-top:.6rem"></p>
+      </div>
+
+      <!-- SEGURANÇA -->
       <div class="formCard" id="passCard">
-        <h3 style="margin-bottom:.8rem">Trocar senha</h3>
+        <h3 style="margin-bottom:.8rem">Segurança</h3>
         <form id="passForm">
           <div class="field"><label>Senha atual</label><input id="curPass" type="password" required autocomplete="current-password"></div>
           <div class="field"><label>Nova senha (mínimo 6 caracteres)</label><input id="newPass" type="password" required minlength="6" autocomplete="new-password"></div>
           <button class="btn btn-ghost btn-small" type="submit">Trocar senha</button>
         </form>
         <p class="statLbl" id="passNote" style="margin-top:.6rem"></p>
+        <div class="rowBtns" style="margin-top:1.1rem">
+          <button class="btn btn-ghost btn-small" id="btnSignOutAll" type="button">Sair de todos os aparelhos</button>
+          <button class="btn btn-danger btn-small" id="btnLogout" type="button">Sair deste aparelho</button>
+        </div>
+        <p class="statLbl" style="margin-top:.6rem">"Sair de todos os aparelhos" desconecta sua conta em todos os celulares e computadores onde você entrou.</p>
       </div>
-      <button class="btn btn-danger" id="btnLogout" type="button">Sair da conta</button>
+
+      <!-- ZONA DE PERIGO -->
+      <div class="formCard dangerCard">
+        <h3 style="margin-bottom:.8rem; color:var(--red)">Zona de perigo</h3>
+        <p class="statLbl">Excluir a conta apaga todos os seus dados (pedidos, estoque, clientes e financeiro) e o seu acesso. <strong>Não tem como desfazer.</strong> Se tiver assinatura paga, cancele antes no Mercado Pago para não continuar sendo cobrado.</p>
+        <div class="rowBtns">
+          <button class="btn btn-danger btn-small" id="btnDeleteAccount" type="button">Excluir minha conta</button>
+        </div>
+      </div>
     </section>
   </main>
+</div>
+
+<!-- MODAL: EXCLUIR CONTA -->
+<div id="delModal" class="modalOverlay hidden">
+  <div class="modalBox">
+    <h3 style="color:var(--red); margin-bottom:.6rem">Excluir minha conta</h3>
+    <p class="statLbl" style="margin-bottom:.9rem">Isso apaga <strong>todos os seus dados</strong> (pedidos, estoque, clientes e financeiro) e a sua conta de acesso. <strong>Não tem como desfazer.</strong></p>
+    <div class="field"><label>Digite EXCLUIR para confirmar</label><input id="delInput" autocomplete="off" placeholder="EXCLUIR"></div>
+    <div class="rowBtns">
+      <button class="btn btn-danger btn-small" id="delConfirm" type="button" disabled>Excluir definitivamente</button>
+      <button class="btn btn-ghost btn-small" id="delCancel" type="button">Cancelar</button>
+    </div>
+  </div>
 </div>
 
 <div id="toast" class="toast hidden"></div>
@@ -448,6 +493,9 @@ let settings = {};      // users/{uid}/settings/app
 let unsubs = [];
 let orderFilter = "Todos";
 let editing = { order: null, filament: null, client: null, transaction: null };
+let loginEpoch = 0;        // sessionEpoch do perfil no momento do login ("sair de todos os aparelhos")
+let epochKicked = false;   // o logout atual foi forçado pelo sessionEpoch (mostra o aviso na tela de acesso)
+let accountDeleted = false; // a conta acabou de ser excluída pelo próprio usuário (mostra o aviso)
 
 /* ---------- Utilidades ---------- */
 const $ = (id) => document.getElementById(id);
@@ -483,6 +531,8 @@ function authError(e) {
       return "A janela do Google foi fechada antes de concluir. Tente de novo.";
     case "auth/network-request-failed":
       return "Falha de conexão. Verifique sua internet e tente de novo.";
+    case "auth/requires-recent-login":
+      return "Por segurança, saia e entre de novo para concluir esta ação.";
     default:
       return "Algo deu errado. Tente de novo em instantes.";
   }
@@ -577,9 +627,12 @@ auth.onAuthStateChanged(async (user) => {
   me = user; profile = null;
   data = { orders: [], filaments: [], clients: [], transactions: [] }; settings = {};
   if (!user) {
+    loginEpoch = 0;
     $("loadingView").classList.add("hidden");
     $("appView").classList.add("hidden");
     $("authView").classList.remove("hidden");
+    if (accountDeleted) { accountDeleted = false; showAuthMsg("Conta excluída. Obrigado por usar o Sistema Premium 3DCarriel.", true); }
+    else if (epochKicked) { epochKicked = false; showAuthMsg("Você saiu de todos os aparelhos.", true); }
     return;
   }
   try {
@@ -596,6 +649,7 @@ auth.onAuthStateChanged(async (user) => {
       pendingName = null;
     }
     profile = await ensureProfile(user);
+    loginEpoch = (profile && typeof profile.sessionEpoch === "number") ? profile.sessionEpoch : 0;
   } catch (e) {
     showAuthMsg("Não foi possível preparar sua conta. Tente sair e entrar de novo.");
     $("loadingView").classList.add("hidden"); $("authView").classList.remove("hidden");
@@ -611,7 +665,18 @@ auth.onAuthStateChanged(async (user) => {
 /* ---------- Dados em tempo real ---------- */
 function startListeners(uid) {
   const base = db.collection("users").doc(uid);
-  unsubs.push(base.onSnapshot((s) => { if (s.exists) { profile = s.data(); renderChrome(); renderDashboard(); renderPlans(); renderAccount(); } }));
+  unsubs.push(base.onSnapshot((s) => {
+    if (!s.exists) return;
+    profile = s.data();
+    // "Sair de todos os aparelhos": se o epoch do servidor passou do epoch do
+    // login, outra sessão pediu a desconexão geral — desloga este aparelho.
+    const ep = (typeof profile.sessionEpoch === "number") ? profile.sessionEpoch : 0;
+    if (ep > loginEpoch) {
+      if (!epochKicked) { epochKicked = true; auth.signOut().catch(() => {}); }
+      return;
+    }
+    renderChrome(); renderDashboard(); renderPlans(); renderAccount();
+  }));
   unsubs.push(base.collection("orders").orderBy("createdAt", "desc").onSnapshot((s) => {
     data.orders = s.docs.map((d) => Object.assign({ id: d.id }, d.data())); renderOrders(); renderDashboard();
   }));
@@ -1059,16 +1124,51 @@ document.querySelectorAll("[data-buy]").forEach((b) => {
   });
 });
 
-/* ================= CONTA ================= */
+/* ================= CONTA E ASSINATURA ================= */
 function renderAccount() {
   if (!me || !profile) return;
-  $("accName").textContent = profile.name || "—";
+  /* --- Perfil --- */
+  if (document.activeElement !== $("newName")) $("newName").value = profile.name || "";
   $("accEmail").textContent = profile.email || me.email || "—";
-  $("accPlan").textContent = planLabel();
+  const providers = (me.providerData || []).map((p) => p.providerId);
+  $("accProvider").textContent = providers.indexOf("google.com") >= 0 ? "Google"
+    : (providers.indexOf("password") >= 0 ? "E-mail e senha" : "—");
   $("accCreated").textContent = fmtDate(profile.createdAt);
-  const isPasswordUser = (me.providerData || []).some((p) => p.providerId === "password");
-  $("passCard").style.display = isPasswordUser ? "" : "none";
-  $("passNote").textContent = isPasswordUser ? "" : "Você entrou com o Google — a senha é a da sua conta Google.";
+
+  /* --- Assinatura --- */
+  const paid = profile.plan === "premium" && profile.premiumSource === "mercadopago" && isPremium();
+  const trial = profile.premiumSource === "trial" && isPremium();
+  let html = "";
+  if (paid) {
+    html = '<div class="kv"><span class="k">Plano</span><span>⭐ Premium ativo</span></div>'
+      + '<div class="kv"><span class="k">Origem</span><span>Mercado Pago</span></div>'
+      + '<p class="statLbl" style="margin-top:.55rem">A cobrança é recorrente no Mercado Pago'
+      + (profile.premiumUntil
+          ? " — o período atual está pago até " + fmtDate(profile.premiumUntil) + "."
+          : " — sem data de corte aqui no app: seu Premium fica ativo enquanto a assinatura estiver em dia no Mercado Pago.")
+      + "</p>";
+  } else if (trial) {
+    html = '<div class="kv"><span class="k">Plano</span><span>⭐ Premium — mês grátis</span></div>'
+      + '<div class="kv"><span class="k">Origem</span><span>Mês grátis</span></div>'
+      + '<div class="kv"><span class="k">Dias restantes</span><span>' + daysLeft(profile.trialEndsAt) + " (termina em " + fmtDate(profile.trialEndsAt) + ")</span></div>"
+      + '<p class="statLbl" style="margin-top:.55rem">Sem cartão e sem cobrança automática: quando o mês grátis terminar, você escolhe se assina.</p>';
+  } else {
+    html = '<div class="kv"><span class="k">Plano</span><span>Free</span></div>'
+      + (profile.premiumSource === "trial"
+          ? '<div class="kv"><span class="k">Mês grátis</span><span>Encerrado em ' + fmtDate(profile.trialEndsAt) + "</span></div>"
+          : "")
+      + '<p class="statLbl" style="margin-top:.55rem">Você está no plano Free. Assine para liberar tudo, sem limites.</p>';
+  }
+  $("subStatus").innerHTML = html;
+  $("btnMpManage").disabled = !paid;
+  $("mpNote").textContent = paid
+    ? "A assinatura é do Mercado Pago: é lá que você troca o cartão ou cancela. O cancelamento vale a partir do próximo ciclo e seu Premium fica ativo até o fim do período já pago."
+    : "Você ainda não tem assinatura paga. Quando assinar, o gerenciamento (trocar o cartão ou cancelar) é feito na sua conta do Mercado Pago.";
+
+  /* --- Segurança --- */
+  const isPasswordUser = providers.indexOf("password") >= 0;
+  $("passForm").style.display = isPasswordUser ? "" : "none";
+  $("passNote").textContent = isPasswordUser ? "" : "Você entrou com o Google — sua senha é a da sua conta Google.";
 }
 $("nameForm").addEventListener("submit", async (ev) => {
   ev.preventDefault(); if (!me) return;
@@ -1076,17 +1176,81 @@ $("nameForm").addEventListener("submit", async (ev) => {
   try {
     await db.collection("users").doc(me.uid).update({ name: name });
     try { await me.updateProfile({ displayName: name }); } catch (e) {}
-    $("newName").value = ""; toast("Nome atualizado.");
+    toast("Nome atualizado.");
   } catch (e) { toast("Não foi possível salvar o nome."); }
 });
 $("passForm").addEventListener("submit", async (ev) => {
   ev.preventDefault(); if (!me) return;
   try {
+    // Reautenticar com a senha atual garante o login recente que o
+    // updatePassword exige; se mesmo assim vier auth/requires-recent-login,
+    // o authError pede novo login.
     const cred = firebase.auth.EmailAuthProvider.credential(me.email, $("curPass").value);
     await me.reauthenticateWithCredential(cred);
     await me.updatePassword($("newPass").value);
     $("passForm").reset(); toast("Senha trocada com sucesso.");
   } catch (e) { toast(authError(e)); }
+});
+$("btnMpManage").addEventListener("click", () => {
+  window.open("https://www.mercadopago.com.br/subscriptions", "_blank", "noopener");
+});
+$("btnSignOutAll").addEventListener("click", async () => {
+  if (!me) return;
+  try {
+    const cur = (profile && typeof profile.sessionEpoch === "number") ? profile.sessionEpoch : 0;
+    epochKicked = true; // o aviso "Você saiu de todos os aparelhos" aparece na tela de acesso
+    await db.collection("users").doc(me.uid).update({ sessionEpoch: cur + 1 });
+    await auth.signOut();
+  } catch (e) { epochKicked = false; toast("Não foi possível sair de todos os aparelhos. Tente de novo."); }
+});
+
+/* ---------- Excluir a própria conta ---------- */
+$("btnDeleteAccount").addEventListener("click", () => {
+  $("delInput").value = ""; $("delConfirm").disabled = true;
+  $("delModal").classList.remove("hidden");
+});
+$("delCancel").addEventListener("click", () => { $("delModal").classList.add("hidden"); });
+$("delModal").addEventListener("click", (ev) => { if (ev.target === $("delModal")) $("delModal").classList.add("hidden"); });
+$("delInput").addEventListener("input", () => {
+  $("delConfirm").disabled = $("delInput").value.trim() !== "EXCLUIR";
+});
+$("delConfirm").addEventListener("click", async () => {
+  if (!me) return;
+  const user = me, uid = user.uid;
+  $("delConfirm").disabled = true;
+  try {
+    // 1) Apaga todos os documentos das subcoleções (em lotes).
+    const cols = ["orders", "filaments", "clients", "transactions", "settings"];
+    for (const c of cols) {
+      const snap = await db.collection("users").doc(uid).collection(c).get();
+      let batch = db.batch(), n = 0;
+      for (const d of snap.docs) {
+        batch.delete(d.ref); n++;
+        if (n === 400) { await batch.commit(); batch = db.batch(); n = 0; }
+      }
+      if (n > 0) await batch.commit();
+    }
+    // 2) Apaga o documento de perfil (as regras permitem: só o dono).
+    await db.collection("users").doc(uid).delete();
+    // 3) Apaga a conta de acesso no Firebase Auth.
+    accountDeleted = true;
+    try {
+      await user.delete();
+    } catch (e) {
+      accountDeleted = false;
+      $("delModal").classList.add("hidden");
+      toast(e && e.code === "auth/requires-recent-login"
+        ? "Seus dados foram apagados. Por segurança, saia, entre de novo e repita a exclusão para remover o acesso."
+        : "Seus dados foram apagados, mas o acesso não foi removido. Saia e tente de novo.");
+      await auth.signOut().catch(() => {});
+      return;
+    }
+    $("delModal").classList.add("hidden");
+    // O onAuthStateChanged (sem usuário) mostra "Conta excluída" na tela de acesso.
+  } catch (e) {
+    $("delConfirm").disabled = false;
+    toast("Não foi possível excluir a conta. Tente de novo.");
+  }
 });
 </script>
 </body>
