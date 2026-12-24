@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Sistema Premium 3DCarriel</title>
+<meta name="description" content="Sistema de gestão para impressão 3D: calculadora de precificação, pedidos, estoque, clientes e financeiro.">
+<link rel="icon" href="logo.png">
+<style>
+  :root{
+    --bg:#0B0B0D; --bg2:#121215; --card:#17171B; --card2:#1E1E24;
+    --line:#26262E; --txt:#F5F2EC; --muted:#A7A29A; --orange:#FF7A1A;
+    --orange2:#FF9A3D; --green:#2FBF71; --red:#E5484D; --yellow:#F5B83D;
+    --radius:16px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent}
+  html{scrollbar-color:#333 var(--bg)}
+  body{background:var(--bg); color:var(--txt); font-family:'Segoe UI',system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif; min-height:100vh}
+  button{font-family:inherit; cursor:pointer}
+  input,select,textarea{font-family:inherit; font-size:1rem; color:var(--txt); background:var(--bg2); border:1px solid var(--line); border-radius:10px; padding:.65rem .8rem; width:100%}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--orange); outline-offset:0; border-color:var(--orange)}
+  label{font-size:.82rem; color:var(--muted); display:block; margin-bottom:.3rem}
+  a{color:var(--orange2)}
+  .hidden{display:none !important}
+
+  /* ---------- Acesso ---------- */
+  #authView{min-height:100vh; display:flex; align-items:center; justify-content:center; padding:1.2rem;
+    background:radial-gradient(60% 50% at 50% 0%, rgba(255,122,26,.14), transparent 70%), var(--bg)}
+  .authCard{width:100%; max-width:400px; background:var(--card); border:1px solid var(--line); border-radius:22px; padding:2rem 1.6rem; text-align:center}
+  .authCard img{width:92px; height:92px; border-radius:50%; margin-bottom:.8rem}
+  .authCard h1{font-size:1.45rem; letter-spacing:-.01em}
+  .authCard h1 span{color:var(--orange)}
+  .authCard p.sub{color:var(--muted); font-size:.92rem; margin:.45rem 0 1.4rem}
+  .btn{display:inline-flex; align-items:center; justify-content:center; gap:.55rem; border:none; border-radius:12px;
+    padding:.85rem 1.1rem; font-weight:700; font-size:1rem; width:100%; transition:transform .06s ease, filter .15s}
+  .btn:active{transform:scale(.98)}
+  .btn-orange{background:linear-gradient(180deg,var(--orange2),var(--orange)); color:#1A0E02}
+  .btn-orange:hover{filter:brightness(1.07)}
+  .btn-google{background:#fff; color:#1c1c1e}
+  .btn-ghost{background:var(--card2); color:var(--txt); border:1px solid var(--line)}
+  .btn-small{width:auto; padding:.5rem .85rem; font-size:.88rem; border-radius:10px}
+  .btn-danger{background:transparent; color:var(--red); border:1px solid rgba(229,72,77,.45)}
+  .divider{display:flex; align-items:center; gap:.8rem; color:var(--muted); font-size:.8rem; margin:1.1rem 0}
+  .divider::before,.divider::after{content:""; flex:1; height:1px; background:var(--line)}
+  .field{margin-bottom:.85rem; text-align:left}
+  .authSwitch{margin-top:1.1rem; font-size:.9rem; color:var(--muted)}
+  .authSwitch button{background:none; border:none; color:var(--orange2); font-weight:700; font-size:.9rem}
+  .msg{border-radius:10px; padding:.7rem .9rem; font-size:.9rem; margin-bottom:1rem; text-align:left}
+  .msg-error{background:rgba(229,72,77,.12); border:1px solid rgba(229,72,77,.5); color:#ffb3b6}
+  .msg-ok{background:rgba(47,191,113,.12); border:1px solid rgba(47,191,113,.5); color:#a9e8c6}
+  .trialPill{display:inline-block; background:rgba(255,122,26,.15); color:var(--orange2); border:1px solid rgba(255,122,26,.45);
+    font-size:.78rem; font-weight:700; padding:.3rem .7rem; border-radius:999px; margin-bottom:1rem}
+
+  /* ---------- App ---------- */
+  header.top{position:sticky; top:0; z-index:30; background:rgba(11,11,13,.92); backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line); padding:.6rem 1rem; display:flex; align-items:center; gap:.7rem}
+  header.top img{width:38px; height:38px; border-radius:50%}
+  header.top .brand{font-weight:800; font-size:1.02rem}
+  header.top .brand span{color:var(--orange)}
+  header.top .spacer{flex:1}
+  .planBadge{font-size:.75rem; font-weight:800; padding:.32rem .65rem; border-radius:999px; letter-spacing:.02em}
+  .planBadge.premium{background:linear-gradient(180deg,var(--orange2),var(--orange)); color:#1A0E02}
+  .planBadge.free{background:var(--card2); color:var(--muted); border:1px solid var(--line)}
+  main{max-width:1020px; margin:0 auto; padding:1.1rem 1rem 6.5rem}
+  nav.tabs{position:fixed; left:0; right:0; bottom:0; z-index:30; background:rgba(15,15,18,.97); border-top:1px solid var(--line);
+    display:flex; overflow-x:auto; scrollbar-width:none}
+  nav.tabs::-webkit-scrollbar{display:none}
+  nav.tabs button{flex:1 0 auto; background:none; border:none; color:var(--muted); font-size:.72rem; font-weight:600;
+    padding:.6rem .45rem .75rem; display:flex; flex-direction:column; align-items:center; gap:.22rem; min-width:64px}
+  nav.tabs button .ico{font-size:1.15rem; line-height:1}
+  nav.tabs button.active{color:var(--orange)}
+  @media(min-width:760px){
+    nav.tabs{position:sticky; bottom:auto; top:57px; justify-content:center; background:var(--bg)}
+    nav.tabs button{flex-direction:row; font-size:.9rem; padding:.7rem .9rem}
+    main{padding-bottom:2rem}
+  }
+  .view h2{font-size:1.3rem; margin-bottom:.25rem}
+  .view .lead{color:var(--muted); font-size:.92rem; margin-bottom:1.1rem}
+  .grid{display:grid; gap:.9rem}
+  .grid.c2{grid-template-columns:repeat(2,1fr)}
+  .grid.c3{grid-template-columns:repeat(3,1fr)}
+  @media(max-width:640px){.grid.c2,.grid.c3{grid-template-columns:1fr 1fr}}
+  @media(max-width:420px){.grid.c2,.grid.c3{grid-template-columns:1fr}}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:1.05rem 1.1rem}
+  .card h3{font-size:.95rem; margin-bottom:.5rem}
+  .statNum{font-size:1.55rem; font-weight:800}
+  .statLbl{color:var(--muted); font-size:.82rem}
+  .banner{border-radius:var(--radius); padding:1rem 1.1rem; margin-bottom:1rem; font-size:.94rem}
+  .banner-wait{background:rgba(245,184,61,.1); border:1px solid rgba(245,184,61,.5)}
+  .banner-trial{background:rgba(255,122,26,.1); border:1px solid rgba(255,122,26,.5)}
+  .banner strong{color:var(--orange2)}
+  .formCard{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:1.1rem; margin-bottom:1.1rem}
+  .formGrid{display:grid; gap:.85rem; grid-template-columns:1fr 1fr}
+  @media(max-width:560px){.formGrid{grid-template-columns:1fr}}
+  .formGrid .full{grid-column:1/-1}
+  .rowBtns{display:flex; gap:.6rem; flex-wrap:wrap; margin-top:.9rem}
+  .item{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:.9rem 1rem; margin-bottom:.65rem}
+  .item .t{font-weight:700}
+  .item .s{color:var(--muted); font-size:.86rem; margin-top:.15rem}
+  .item .r{display:flex; gap:.5rem; margin-top:.6rem; flex-wrap:wrap; align-items:center}
+  .item .price{margin-left:auto; font-weight:800; color:var(--orange2)}
+  .miniBtn{background:var(--card2); color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:.35rem .65rem; font-size:.8rem; font-weight:600}
+  .miniBtn.red{color:var(--red)}
+  select.statusSel{width:auto; padding:.35rem .5rem; font-size:.82rem; border-radius:8px}
+  .badge{display:inline-block; font-size:.72rem; font-weight:800; padding:.22rem .55rem; border-radius:999px}
+  .b-orc{background:#2A2A33; color:#CFCFCF} .b-apr{background:rgba(66,133,244,.18); color:#9dbcf5}
+  .b-imp{background:rgba(245,184,61,.16); color:var(--yellow)} .b-aca{background:rgba(168,85,247,.16); color:#d3a6fa}
+  .b-ent{background:rgba(47,191,113,.15); color:#8fe0b3} .b-can{background:rgba(229,72,77,.14); color:#f0a3a6}
+  .empty{color:var(--muted); text-align:center; padding:1.6rem 1rem; border:1px dashed var(--line); border-radius:14px; font-size:.92rem}
+  .lockBox{text-align:center; padding:2.2rem 1.2rem; background:var(--card); border:1px solid var(--line); border-radius:var(--radius)}
+  .lockBox .big{font-size:2.2rem; margin-bottom:.6rem}
+  .calcOut{background:linear-gradient(180deg, rgba(255,122,26,.13), rgba(255,122,26,.05)); border:1px solid rgba(255,122,26,.45);
+    border-radius:var(--radius); padding:1.1rem; margin-top:1rem}
+  .calcOut .line{display:flex; justify-content:space-between; padding:.35rem 0; font-size:.97rem}
+  .calcOut .line.total{border-top:1px solid rgba(255,122,26,.35); margin-top:.5rem; padding-top:.7rem; font-size:1.15rem; font-weight:800}
+  .planCard{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:1.3rem 1.2rem; text-align:center}
+  .planCard.best{border-color:var(--orange); box-shadow:0 0 0 1px var(--orange) inset}
+  .planCard .pname{font-weight:800; font-size:1.05rem}
+  .planCard .pprice{font-size:1.9rem; font-weight:800; margin:.4rem 0 .1rem}
+  .planCard .pprice small{font-size:.9rem; color:var(--muted); font-weight:600}
+  .planCard ul{list-style:none; color:var(--muted); font-size:.9rem; margin:.8rem 0 1.1rem; display:grid; gap:.35rem}
+  .tagBest{display:inline-block; background:var(--orange); color:#1A0E02; font-size:.7rem; font-weight:800; padding:.22rem .6rem; border-radius:999px; margin-bottom:.5rem}
+  .steps{display:grid; gap:.6rem; margin:1rem 0}
+  .steps .st{display:flex; gap:.7rem; align-items:flex-start; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:.8rem .95rem; font-size:.93rem}
+  .steps .n{background:var(--orange); color:#1A0E02; font-weight:800; width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex:0 0 auto; font-size:.85rem}
+  .kv{display:flex; justify-content:space-between; padding:.55rem 0; border-bottom:1px solid var(--line); font-size:.95rem}
+  .kv:last-child{border-bottom:none}
+  .kv .k{color:var(--muted)}
+  .pos{color:#8fe0b3} .neg{color:#f0a3a6}
+  .filterRow{display:flex; gap:.45rem; flex-wrap:wrap; margin-bottom:1rem}
+  .chip{background:var(--card2); border:1px solid var(--line); color:var(--muted); border-radius:999px; padding:.4rem .8rem; font-size:.82rem; font-weight:600}
+  .chip.active{background:var(--orange); color:#1A0E02; border-color:var(--orange)}
+  .toast{position:fixed; left:50%; bottom:5.6rem; transform:translateX(-50%); background:#232329; border:1px solid var(--line);
+    color:var(--txt); padding:.7rem 1.1rem; border-radius:12px; font-size:.9rem; z-index:60; box-shadow:0 8px 30px rgba(0,0,0,.5); max-width:92vw; text-align:center}
+  .loading{min-height:100vh; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:.95rem}
+</style>
+</head>
+<body>
+
+<div id="loadingView" class="loading">Carregando o Sistema Premium 3DCarriel…</div>
+
+<!-- ================= ACESSO ================= -->
+<section id="authView" class="hidden">
+  <div class="authCard">
+    <img src="logo.png" alt="3DCarriel">
+    <h1>Sistema Premium <span>3DCarriel</span></h1>
+    <p class="sub">Gestão completa da sua oficina de impressão 3D: preço certo, pedidos, estoque, clientes e financeiro.</p>
+    <div class="trialPill">🎁 1 mês de Premium grátis ao criar sua conta</div>
+    <div id="authMsg"></div>
+    <button id="btnGoogle" class="btn btn-google" type="button">Entrar com o Google</button>
+    <div class="divider">ou com e-mail e senha</div>
+
+    <form id="loginForm">
+      <div class="field"><label for="loginEmail">E-mail</label><input id="loginEmail" type="email" required autocomplete="email" placeholder="voce@email.com"></div>
+      <div class="field"><label for="loginPass">Senha</label><input id="loginPass" type="password" required autocomplete="current-password" placeholder="Sua senha"></div>
+      <button class="btn btn-orange" type="submit">Entrar</button>
+    </form>
+
+    <form id="registerForm" class="hidden">
+      <div class="field"><label for="regName">Seu nome</label><input id="regName" type="text" required autocomplete="name" placeholder="Como podemos te chamar?"></div>
+      <div class="field"><label for="regEmail">E-mail</label><input id="regEmail" type="email" required autocomplete="email" placeholder="voce@email.com"></div>
+      <div class="field"><label for="regPass">Senha (mínimo 6 caracteres)</label><input id="regPass" type="password" required minlength="6" autocomplete="new-password" placeholder="Crie uma senha"></div>
+      <button class="btn btn-orange" type="submit">Criar conta e começar o mês grátis</button>
+    </form>
+
+    <p class="authSwitch" id="switchToRegister">Ainda não tem conta? <button type="button" id="linkRegister">Criar conta grátis</button></p>
+    <p class="authSwitch hidden" id="switchToLogin">Já tem conta? <button type="button" id="linkLogin">Entrar</button></p>
+  </div>
+</section>
+
+<!-- ================= APP ================= -->
+<div id="appView" class="hidden">
+  <header class="top">
+    <img src="logo.png" alt="3C">
+    <div class="brand">Sistema Premium <span>3DCarriel</span></div>
+    <div class="spacer"></div>
+    <span id="planBadge" class="planBadge free">Free</span>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button data-view="dashboard" class="active"><span class="ico">🏠</span>Resumo</button>
+    <button data-view="calculadora"><span class="ico">🧮</span>Calculadora</button>
+    <button data-view="pedidos"><span class="ico">📦</span>Pedidos</button>
+    <button data-view="estoque"><span class="ico">🧵</span>Estoque</button>
+    <button data-view="clientes"><span class="ico">👥</span>Clientes</button>
+    <button data-view="financeiro"><span class="ico">💰</span>Financeiro</button>
+    <button data-view="planos"><span class="ico">⭐</span>Planos</button>
+    <button data-view="conta"><span class="ico">⚙️</span>Conta</button>
+  </nav>
+
+  <main>
+    <!-- DASHBOARD -->
+    <section id="view-dashboard" class="view">
+      <h2 id="dashHello">Olá!</h2>
+      <p class="lead">O resumo da sua oficina num relance.</p>
+      <div id="dashBanner"></div>
+      <div class="grid c3">
+        <div class="card"><div class="statNum" id="stOrdersActive">0</div><div class="statLbl">Pedidos ativos</div></div>
+        <div class="card"><div class="statNum" id="stOrdersTotal">0</div><div class="statLbl">Pedidos no total</div></div>
+        <div class="card"><div class="statNum" id="stClients">0</div><div class="statLbl">Clientes</div></div>
+        <div class="card"><div class="statNum" id="stSpools">0</div><div class="statLbl">Rolos de filamento</div></div>
+        <div class="card"><div class="statNum" id="stFilamentKg">0 kg</div><div class="statLbl">Filamento disponível</div></div>
+        <div class="card"><div class="statNum" id="stBalance">—</div><div class="statLbl">Saldo do financeiro</div></div>
+      </div>
+      <h3 style="margin:1.3rem 0 .6rem">Pedidos por status</h3>
+      <div class="card" id="dashStatus"></div>
+      <h3 style="margin:1.3rem 0 .6rem">Seu plano</h3>
+      <div class="card" id="dashPlan"></div>
+    </section>
+
+    <!-- CALCULADORA -->
+    <section id="view-calculadora" class="view hidden">
+      <h2>Calculadora de precificação</h2>
+      <p class="lead">O preço certo da sua peça, com todos os custos — a mesma conta dos vídeos "Conta de verdade". Liberada em todos os planos.</p>
+      <div class="formCard">
+        <div class="formGrid">
+          <div><label>Peso da peça (g)</label><input id="c_peso" type="number" step="any" min="0"></div>
+          <div><label>Preço do filamento (R$/kg)</label><input id="c_precoKg" type="number" step="any" min="0"></div>
+          <div><label>Tempo de impressão (h)</label><input id="c_horas" type="number" step="any" min="0"></div>
+          <div><label>Consumo da impressora (kW)</label><input id="c_kw" type="number" step="any" min="0"></div>
+          <div><label>Preço da energia (R$/kWh)</label><input id="c_kwh" type="number" step="any" min="0"></div>
+          <div><label>Reserva de desgaste (R$/h)</label><input id="c_desgaste" type="number" step="any" min="0"></div>
+          <div><label>Reserva para falhas (%)</label><input id="c_falhas" type="number" step="any" min="0"></div>
+          <div><label>Seu tempo na peça (min)</label><input id="c_minutos" type="number" step="any" min="0"></div>
+          <div><label>Quanto vale sua hora (R$)</label><input id="c_valorHora" type="number" step="any" min="0"></div>
+          <div><label>Embalagem (R$)</label><input id="c_embalagem" type="number" step="any" min="0"></div>
+          <div><label>Comissão do marketplace (%)</label><input id="c_comissao" type="number" step="any" min="0"></div>
+          <div><label>Taxa fixa por venda (R$)</label><input id="c_taxa" type="number" step="any" min="0"></div>
+          <div><label>Lucro sobre o preço (%)</label><input id="c_lucro" type="number" step="any" min="0"></div>
+        </div>
+        <div class="calcOut" id="calcOut"></div>
+        <p class="statLbl" style="margin-top:.7rem">Suas alterações são salvas automaticamente como padrão da sua conta.</p>
+      </div>
+    </section>
+
+    <!-- PEDIDOS -->
+    <section id="view-pedidos" class="view hidden">
+      <h2>Pedidos</h2>
+      <p class="lead">Do orçamento à entrega. Pedido entregue vira receita no Financeiro automaticamente.</p>
+      <div id="ordersLimit"></div>
+      <div class="formCard">
+        <h3 id="orderFormTitle" style="margin-bottom:.8rem">Novo pedido</h3>
+        <form id="orderForm">
+          <div class="formGrid">
+            <div class="full"><label>O que é o pedido?</label><input id="o_title" required placeholder="Ex.: Suporte de fone personalizado"></div>
+            <div><label>Cliente</label><select id="o_client"></select></div>
+            <div><label>Preço combinado (R$)</label><input id="o_price" type="number" step="any" min="0" required></div>
+            <div><label>Status</label><select id="o_status"></select></div>
+            <div><label>Prazo (opcional)</label><input id="o_due" type="date"></div>
+            <div class="full"><label>Observações</label><textarea id="o_notes" rows="2" placeholder="Cor, material, detalhes…"></textarea></div>
+          </div>
+          <div class="rowBtns">
+            <button class="btn btn-orange btn-small" type="submit">Salvar pedido</button>
+            <button class="btn btn-ghost btn-small hidden" type="button" id="orderCancelEdit">Cancelar edição</button>
+          </div>
+        </form>
+      </div>
+      <div class="filterRow" id="orderFilters"></div>
+      <div id="ordersList"></div>
+    </section>
+
+    <!-- ESTOQUE -->
+    <section id="view-estoque" class="view hidden">
+      <h2>Estoque de filamentos</h2>
+      <p class="lead">Seus rolos, quanto resta de cada um e quanto custaram.</p>
+      <div id="filLimit"></div>
+      <div class="formCard">
+        <h3 id="filFormTitle" style="margin-bottom:.8rem">Novo rolo</h3>
+        <form id="filForm">
+          <div class="formGrid">
+            <div><label>Marca</label><input id="f_brand" required placeholder="Ex.: Voolt3D"></div>
+            <div><label>Material</label><input id="f_material" required placeholder="Ex.: PLA, PETG, ASA"></div>
+            <div><label>Cor</label><input id="f_color" required placeholder="Ex.: Preto"></div>
+            <div><label>Custo do rolo (R$)</label><input id="f_cost" type="number" step="any" min="0" required></div>
+            <div><label>Peso total (g)</label><input id="f_total" type="number" step="any" min="0" required></div>
+            <div><label>Peso restante (g)</label><input id="f_remaining" type="number" step="any" min="0" required></div>
+          </div>
+          <div class="rowBtns">
+            <button class="btn btn-orange btn-small" type="submit">Salvar rolo</button>
+            <button class="btn btn-ghost btn-small hidden" type="button" id="filCancelEdit">Cancelar edição</button>
+          </div>
+        </form>
+      </div>
+      <div id="filList"></div>
+    </section>
+
+    <!-- CLIENTES -->
+    <section id="view-clientes" class="view hidden">
+      <h2>Clientes</h2>
+      <p class="lead">Quem compra de você, com contato sempre à mão.</p>
+      <div id="cliLimit"></div>
+      <div class="formCard">
+        <h3 id="cliFormTitle" style="margin-bottom:.8rem">Novo cliente</h3>
+        <form id="cliForm">
+          <div class="formGrid">
+            <div><label>Nome</label><input id="cl_name" required placeholder="Nome do cliente"></div>
+            <div><label>Contato (WhatsApp, e-mail…)</label><input id="cl_contact" placeholder="(00) 00000-0000"></div>
+            <div class="full"><label>Observações</label><textarea id="cl_notes" rows="2" placeholder="Preferências, endereço de entrega…"></textarea></div>
+          </div>
+          <div class="rowBtns">
+            <button class="btn btn-orange btn-small" type="submit">Salvar cliente</button>
+            <button class="btn btn-ghost btn-small hidden" type="button" id="cliCancelEdit">Cancelar edição</button>
+          </div>
+        </form>
+      </div>
+      <div id="cliList"></div>
+    </section>
+
+    <!-- FINANCEIRO -->
+    <section id="view-financeiro" class="view hidden">
+      <h2>Financeiro</h2>
+      <p class="lead">Receitas e despesas da oficina, sem mistério.</p>
+      <div id="finLocked" class="lockBox hidden">
+        <div class="big">🔒</div>
+        <h3>O Financeiro é do plano Premium</h3>
+        <p style="color:var(--muted); margin:.5rem 0 1.1rem">Controle receitas, despesas e o saldo real da sua oficina. No mês grátis ele já vem liberado.</p>
+        <button class="btn btn-orange btn-small" data-goto="planos">Ver planos</button>
+      </div>
+      <div id="finBody" class="hidden">
+        <div class="grid c3" style="margin-bottom:1.1rem">
+          <div class="card"><div class="statNum pos" id="finIn">R$ 0,00</div><div class="statLbl">Receitas</div></div>
+          <div class="card"><div class="statNum neg" id="finOut">R$ 0,00</div><div class="statLbl">Despesas</div></div>
+          <div class="card"><div class="statNum" id="finBal">R$ 0,00</div><div class="statLbl">Saldo</div></div>
+        </div>
+        <div class="formCard">
+          <h3 id="txFormTitle" style="margin-bottom:.8rem">Novo lançamento</h3>
+          <form id="txForm">
+            <div class="formGrid">
+              <div><label>Tipo</label><select id="t_type"><option value="receita">Receita</option><option value="despesa">Despesa</option></select></div>
+              <div><label>Valor (R$)</label><input id="t_amount" type="number" step="any" min="0" required></div>
+              <div class="full"><label>Descrição</label><input id="t_desc" required placeholder="Ex.: Venda de suporte / Compra de filamento"></div>
+              <div><label>Categoria</label><input id="t_cat" placeholder="Ex.: Vendas, Insumos, Energia"></div>
+              <div><label>Data</label><input id="t_date" type="date" required></div>
+            </div>
+            <div class="rowBtns">
+              <button class="btn btn-orange btn-small" type="submit">Salvar lançamento</button>
+              <button class="btn btn-ghost btn-small hidden" type="button" id="txCancelEdit">Cancelar edição</button>
+            </div>
+          </form>
+        </div>
+        <div id="txList"></div>
+      </div>
+    </section>
+
+    <!-- PLANOS -->
+    <section id="view-planos" class="view hidden">
+      <h2>Planos</h2>
+      <p class="lead">Comece grátis, continue se fizer sentido. Sem pegadinha e sem cobrança automática no mês de teste.</p>
+      <div id="planBanner"></div>
+      <div class="card" id="planCurrent" style="margin-bottom:1.1rem"></div>
+      <div class="steps">
+        <div class="st"><div class="n">1</div><div>Escolha o plano e pague no <strong>Mercado Pago</strong> (Pix ou cartão) — ambiente seguro do próprio Mercado Pago.</div></div>
+        <div class="st"><div class="n">2</div><div>A confirmação do pagamento leva <strong>alguns minutos</strong>.</div></div>
+        <div class="st"><div class="n">3</div><div>Seu <strong>Premium é liberado automaticamente</strong> nesta conta, sem você fazer mais nada.</div></div>
+      </div>
+      <div class="grid c2">
+        <div class="planCard">
+          <div class="pname">Mensal</div>
+          <div class="pprice">R$ 19,90<small>/mês</small></div>
+          <ul><li>Pedidos, rolos e clientes ilimitados</li><li>Financeiro completo</li><li>Dados salvos na sua conta, na nuvem</li><li>Cancele quando quiser</li></ul>
+          <button class="btn btn-orange" data-buy="mensal">Assinar o Mensal</button>
+        </div>
+        <div class="planCard best">
+          <span class="tagBest">MELHOR VALOR • 2 MESES GRÁTIS</span>
+          <div class="pname">Anual</div>
+          <div class="pprice">R$ 179,90<small>/ano</small></div>
+          <ul><li>Tudo do Mensal</li><li>Sai por R$ 14,99/mês</li><li>Um pagamento só por ano</li><li>Financeiro completo</li></ul>
+          <button class="btn btn-orange" data-buy="anual">Assinar o Anual</button>
+        </div>
+      </div>
+      <div class="card" style="margin-top:1.1rem">
+        <h3>Plano Free (atual)</h3>
+        <p style="color:var(--muted); font-size:.93rem">Calculadora completa liberada • até 10 pedidos ativos • até 5 rolos • até 10 clientes • sem Financeiro. Seus dados nunca são apagados ao fim do mês grátis: você só volta aos limites do Free.</p>
+      </div>
+    </section>
+
+    <!-- CONTA -->
+    <section id="view-conta" class="view hidden">
+      <h2>Sua conta e seus dados</h2>
+      <p class="lead">Tudo o que você cadastra fica salvo automaticamente nesta conta, na nuvem — entre de qualquer aparelho com seu login e encontre tudo.</p>
+      <div class="card" style="margin-bottom:1.1rem">
+        <div class="kv"><span class="k">Nome</span><span id="accName">—</span></div>
+        <div class="kv"><span class="k">E-mail</span><span id="accEmail">—</span></div>
+        <div class="kv"><span class="k">Plano</span><span id="accPlan">—</span></div>
+        <div class="kv"><span class="k">Conta criada em</span><span id="accCreated">—</span></div>
+      </div>
+      <div class="formCard">
+        <h3 style="margin-bottom:.8rem">Alterar nome</h3>
+        <form id="nameForm">
+          <div class="field"><label>Novo nome</label><input id="newName" required></div>
+          <button class="btn btn-ghost btn-small" type="submit">Salvar nome</button>
+        </form>
+      </div>
+      <div class="formCard" id="passCard">
+        <h3 style="margin-bottom:.8rem">Trocar senha</h3>
+        <form id="passForm">
+          <div class="field"><label>Senha atual</label><input id="curPass" type="password" required autocomplete="current-password"></div>
+          <div class="field"><label>Nova senha (mínimo 6 caracteres)</label><input id="newPass" type="password" required minlength="6" autocomplete="new-password"></div>
+          <button class="btn btn-ghost btn-small" type="submit">Trocar senha</button>
+        </form>
+        <p class="statLbl" id="passNote" style="margin-top:.6rem"></p>
+      </div>
+      <button class="btn btn-danger" id="btnLogout" type="button">Sair da conta</button>
+    </section>
+  </main>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+"use strict";
+/* ============================================================
+   Sistema Premium 3DCarriel — Firebase (Auth + Firestore)
+   ============================================================ */
+const firebaseConfig = {
+  apiKey: "AIzaSyCjwnPuKF9FK1DZGz7Nlj8feQer7bOz2Tw",
+  authDomain: "sistema-3dcarriel.firebaseapp.com",
+  projectId: "sistema-3dcarriel",
+  storageBucket: "sistema-3dcarriel.firebasestorage.app",
+  messagingSenderId: "757326211099",
+  appId: "1:757326211099:web:d76f91e1e2e4686b1170be"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+const TS = firebase.firestore.Timestamp;
+const serverNow = firebase.firestore.FieldValue.serverTimestamp;
+
+/* ---------- Constantes do produto ---------- */
+const PLAN_LINKS = {
+  mensal: "https://www.mercadopago.com.br/subscriptions/checkout?preapproval_plan_id=1dc4f9ba4e614a3f981202feb866dd70",
+  anual:  "https://www.mercadopago.com.br/subscriptions/checkout?preapproval_plan_id=a8ad8705ad644a59b7add0817f98e345"
+};
+const FREE_LIMITS = { orders: 10, filaments: 5, clients: 10 };
+const STATUSES = ["Orçamento", "Aprovado", "Imprimindo", "Acabamento", "Entregue", "Cancelado"];
+const STATUS_CLASS = { "Orçamento":"b-orc", "Aprovado":"b-apr", "Imprimindo":"b-imp", "Acabamento":"b-aca", "Entregue":"b-ent", "Cancelado":"b-can" };
+const CALC_DEFAULTS = { peso:80, precoKg:100, horas:5, kw:0.12, kwh:1, desgaste:0.5, falhas:10, minutos:20, valorHora:30, embalagem:2, comissao:15, taxa:4, lucro:25 };
+const CALC_FIELDS = { c_peso:"peso", c_precoKg:"precoKg", c_horas:"horas", c_kw:"kw", c_kwh:"kwh", c_desgaste:"desgaste", c_falhas:"falhas", c_minutos:"minutos", c_valorHora:"valorHora", c_embalagem:"embalagem", c_comissao:"comissao", c_taxa:"taxa", c_lucro:"lucro" };
+
+/* ---------- Estado ---------- */
+let me = null;          // firebase user
+let profile = null;     // doc users/{uid}
+let data = { orders: [], filaments: [], clients: [], transactions: [] };
+let settings = {};      // users/{uid}/settings/app
+let unsubs = [];
+let orderFilter = "Todos";
+let editing = { order: null, filament: null, client: null, transaction: null };
+
+/* ---------- Utilidades ---------- */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const money = (v) => (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const num = (v) => { const n = parseFloat(String(v).replace(",", ".")); return isNaN(n) ? 0 : n; };
+const round2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
+const fmtDate = (t) => { if (!t) return "—"; const d = t.toDate ? t.toDate() : new Date(t); return d.toLocaleDateString("pt-BR"); };
+const daysLeft = (t) => { if (!t) return 0; const ms = (t.toDate ? t.toDate().getTime() : new Date(t).getTime()) - Date.now(); return Math.max(0, Math.ceil(ms / 86400000)); };
+let toastTimer = null;
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.remove("hidden");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add("hidden"), 3400);
+}
+function showAuthMsg(msg, ok) {
+  $("authMsg").innerHTML = msg ? '<div class="msg ' + (ok ? "msg-ok" : "msg-error") + '">' + esc(msg) + "</div>" : "";
+}
+/* Erros de autenticação: genéricos onde a segurança pede (não revelar se o e-mail existe). */
+function authError(e) {
+  const code = (e && e.code) || "";
+  switch (code) {
+    case "auth/invalid-credential": case "auth/wrong-password": case "auth/user-not-found":
+      return "E-mail ou senha incorretos. Confira e tente de novo.";
+    case "auth/email-already-in-use":
+      return "Este e-mail já tem uma conta. Use a opção Entrar.";
+    case "auth/weak-password":
+      return "Senha fraca: use pelo menos 6 caracteres.";
+    case "auth/invalid-email":
+      return "Este e-mail não parece válido. Confira e tente de novo.";
+    case "auth/too-many-requests":
+      return "Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.";
+    case "auth/popup-closed-by-user": case "auth/cancelled-popup-request":
+      return "A janela do Google foi fechada antes de concluir. Tente de novo.";
+    case "auth/network-request-failed":
+      return "Falha de conexão. Verifique sua internet e tente de novo.";
+    default:
+      return "Algo deu errado. Tente de novo em instantes.";
+  }
+}
+
+/* ---------- Plano / trial ---------- */
+function isPremium() {
+  if (!profile) return false;
+  const now = Date.now();
+  if (profile.plan === "premium") {
+    if (!profile.premiumUntil) return true;
+    const until = profile.premiumUntil.toDate ? profile.premiumUntil.toDate().getTime() : new Date(profile.premiumUntil).getTime();
+    if (until > now) return true;
+  }
+  if (profile.premiumSource === "trial" && profile.trialEndsAt) {
+    const end = profile.trialEndsAt.toDate ? profile.trialEndsAt.toDate().getTime() : new Date(profile.trialEndsAt).getTime();
+    if (end > now) return true;
+  }
+  return false;
+}
+function planLabel() {
+  if (!profile) return "Free";
+  if (profile.plan === "premium" && isPremium()) return "Premium";
+  if (profile.premiumSource === "trial" && isPremium()) return "Premium — mês grátis (" + daysLeft(profile.trialEndsAt) + " dias restantes)";
+  return "Free";
+}
+function hasPendingIntent() {
+  if (!settings || !settings.lastIntentAt) return false;
+  const t = settings.lastIntentAt.toDate ? settings.lastIntentAt.toDate().getTime() : new Date(settings.lastIntentAt).getTime();
+  return (Date.now() - t) < 24 * 3600 * 1000;
+}
+
+/* ---------- Perfil: criar no primeiro acesso (com trial) ---------- */
+async function ensureProfile(user) {
+  const ref = db.collection("users").doc(user.uid);
+  const snap = await ref.get();
+  if (snap.exists) return snap.data();
+  const now = new Date();
+  const end = new Date(now.getTime() + 30 * 86400000);
+  const p = {
+    name: user.displayName || "Cliente 3DCarriel",
+    email: user.email || "",
+    plan: "free",
+    premiumSource: "trial",
+    trialStartedAt: TS.fromDate(now),
+    trialEndsAt: TS.fromDate(end),
+    premiumUntil: null,
+    createdAt: serverNow()
+  };
+  await ref.set(p);
+  return p;
+}
+
+/* ---------- Autenticação ---------- */
+$("btnGoogle").addEventListener("click", async () => {
+  showAuthMsg("");
+  try {
+    await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+  } catch (e) { showAuthMsg(authError(e)); }
+});
+$("loginForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault(); showAuthMsg("");
+  try {
+    await auth.signInWithEmailAndPassword($("loginEmail").value.trim(), $("loginPass").value);
+  } catch (e) { showAuthMsg(authError(e)); }
+});
+$("registerForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault(); showAuthMsg("");
+  const name = $("regName").value.trim();
+  // pendingName ANTES de criar o usuário: o onAuthStateChanged pode disparar
+  // durante o await e criar o perfil — ele precisa enxergar o nome digitado.
+  pendingName = name;
+  try {
+    const cred = await auth.createUserWithEmailAndPassword($("regEmail").value.trim(), $("regPass").value);
+    if (name) { try { await cred.user.updateProfile({ displayName: name }); } catch (e) { /* nome também vai no perfil */ } }
+    // O perfil (com o nome certo) é criado no onAuthStateChanged via ensureProfile.
+  } catch (e) { pendingName = null; showAuthMsg(authError(e)); }
+});
+let pendingName = null;
+$("linkRegister").addEventListener("click", () => {
+  $("loginForm").classList.add("hidden"); $("registerForm").classList.remove("hidden");
+  $("switchToRegister").classList.add("hidden"); $("switchToLogin").classList.remove("hidden"); showAuthMsg("");
+});
+$("linkLogin").addEventListener("click", () => {
+  $("registerForm").classList.add("hidden"); $("loginForm").classList.remove("hidden");
+  $("switchToLogin").classList.add("hidden"); $("switchToRegister").classList.remove("hidden"); showAuthMsg("");
+});
+$("btnLogout").addEventListener("click", async () => { await auth.signOut(); });
+
+auth.onAuthStateChanged(async (user) => {
+  unsubs.forEach((u) => { try { u(); } catch (e) {} }); unsubs = [];
+  me = user; profile = null;
+  data = { orders: [], filaments: [], clients: [], transactions: [] }; settings = {};
+  if (!user) {
+    $("loadingView").classList.add("hidden");
+    $("appView").classList.add("hidden");
+    $("authView").classList.remove("hidden");
+    return;
+  }
+  try {
+    if (pendingName) {
+      const ref0 = db.collection("users").doc(user.uid);
+      const s0 = await ref0.get();
+      if (!s0.exists) {
+        const now = new Date(); const end = new Date(now.getTime() + 30 * 86400000);
+        await ref0.set({
+          name: pendingName, email: user.email || "", plan: "free", premiumSource: "trial",
+          trialStartedAt: TS.fromDate(now), trialEndsAt: TS.fromDate(end), premiumUntil: null, createdAt: serverNow()
+        });
+      }
+      pendingName = null;
+    }
+    profile = await ensureProfile(user);
+  } catch (e) {
+    showAuthMsg("Não foi possível preparar sua conta. Tente sair e entrar de novo.");
+    $("loadingView").classList.add("hidden"); $("authView").classList.remove("hidden");
+    return;
+  }
+  $("authView").classList.add("hidden");
+  $("loadingView").classList.add("hidden");
+  $("appView").classList.remove("hidden");
+  startListeners(user.uid);
+  renderAll();
+});
+
+/* ---------- Dados em tempo real ---------- */
+function startListeners(uid) {
+  const base = db.collection("users").doc(uid);
+  unsubs.push(base.onSnapshot((s) => { if (s.exists) { profile = s.data(); renderChrome(); renderDashboard(); renderPlans(); renderAccount(); } }));
+  unsubs.push(base.collection("orders").orderBy("createdAt", "desc").onSnapshot((s) => {
+    data.orders = s.docs.map((d) => Object.assign({ id: d.id }, d.data())); renderOrders(); renderDashboard();
+  }));
+  unsubs.push(base.collection("filaments").orderBy("createdAt", "desc").onSnapshot((s) => {
+    data.filaments = s.docs.map((d) => Object.assign({ id: d.id }, d.data())); renderFilaments(); renderDashboard();
+  }));
+  unsubs.push(base.collection("clients").orderBy("createdAt", "desc").onSnapshot((s) => {
+    data.clients = s.docs.map((d) => Object.assign({ id: d.id }, d.data())); renderClients(); renderOrderClientOptions(); renderDashboard();
+  }));
+  unsubs.push(base.collection("transactions").orderBy("createdAt", "desc").onSnapshot((s) => {
+    data.transactions = s.docs.map((d) => Object.assign({ id: d.id }, d.data())); renderFinance(); renderDashboard();
+  }));
+  unsubs.push(base.collection("settings").doc("app").onSnapshot((s) => {
+    settings = s.exists ? s.data() : {}; fillCalc(false); renderPlans(); renderDashboard();
+  }));
+}
+function col(name) { return db.collection("users").doc(me.uid).collection(name); }
+
+/* ---------- Navegação ---------- */
+document.querySelectorAll("#tabs button").forEach((b) => {
+  b.addEventListener("click", () => go(b.dataset.view));
+});
+document.querySelectorAll("[data-goto]").forEach((b) => b.addEventListener("click", () => go(b.dataset.goto)));
+function go(view) {
+  document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
+  document.querySelectorAll(".view").forEach((v) => v.classList.add("hidden"));
+  $("view-" + view).classList.remove("hidden");
+  window.scrollTo({ top: 0 });
+}
+function renderAll() { renderChrome(); renderDashboard(); fillCalc(true); renderOrders(); renderFilaments(); renderClients(); renderFinance(); renderPlans(); renderAccount(); }
+function renderChrome() {
+  const badge = $("planBadge");
+  badge.textContent = isPremium() ? "⭐ Premium" : "Free";
+  badge.className = "planBadge " + (isPremium() ? "premium" : "free");
+}
+</script>
+<script>
+/* ================= DASHBOARD ================= */
+function activeOrders() { return data.orders.filter((o) => o.status !== "Entregue" && o.status !== "Cancelado"); }
+function renderDashboard() {
+  if (!me) return;
+  $("dashHello").textContent = "Olá, " + ((profile && profile.name) || "bem-vindo") + "! 👋";
+  $("stOrdersActive").textContent = activeOrders().length;
+  $("stOrdersTotal").textContent = data.orders.length;
+  $("stClients").textContent = data.clients.length;
+  $("stSpools").textContent = data.filaments.length;
+  const grams = data.filaments.reduce((a, f) => a + (Number(f.remainingWeight) || 0), 0);
+  $("stFilamentKg").textContent = (grams / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " kg";
+  if (isPremium()) {
+    const bal = data.transactions.reduce((a, t) => a + (t.type === "receita" ? (Number(t.amount) || 0) : -(Number(t.amount) || 0)), 0);
+    $("stBalance").textContent = money(bal);
+  } else { $("stBalance").textContent = "🔒 Premium"; }
+  $("dashStatus").innerHTML = STATUSES.map((s) => {
+    const n = data.orders.filter((o) => o.status === s).length;
+    return '<div class="kv"><span class="k"><span class="badge ' + STATUS_CLASS[s] + '">' + s + "</span></span><span>" + n + "</span></div>";
+  }).join("");
+  let planHtml;
+  if (isPremium() && profile.premiumSource === "trial" && profile.plan !== "premium") {
+    planHtml = "<strong>⭐ Premium — mês grátis ativo.</strong><br><span class='statLbl'>Restam " + daysLeft(profile.trialEndsAt) +
+      " dias (até " + fmtDate(profile.trialEndsAt) + "). Depois, você escolhe se continua no Mensal ou no Anual — sem cobrança automática.</span>";
+  } else if (isPremium()) {
+    planHtml = "<strong>⭐ Premium ativo.</strong><br><span class='statLbl'>Pedidos, rolos e clientes ilimitados e Financeiro liberado.</span>";
+  } else {
+    planHtml = "<strong>Plano Free.</strong><br><span class='statLbl'>Até " + FREE_LIMITS.orders + " pedidos ativos, " + FREE_LIMITS.filaments +
+      " rolos e " + FREE_LIMITS.clients + " clientes. O Financeiro é do Premium.</span>";
+  }
+  $("dashPlan").innerHTML = planHtml;
+  let banner = "";
+  if (hasPendingIntent() && !isPremium()) {
+    banner = '<div class="banner banner-wait">⏳ <strong>Assinatura aguardando a confirmação do pagamento.</strong> Assim que o Mercado Pago confirmar, seu Premium é liberado aqui automaticamente.</div>';
+  } else if (isPremium() && profile && profile.premiumSource === "trial" && profile.plan !== "premium") {
+    banner = '<div class="banner banner-trial">🎁 <strong>Você está no mês grátis do Premium</strong> — restam ' + daysLeft(profile.trialEndsAt) + " dias. Aproveite tudo liberado, sem cartão.</div>";
+  }
+  $("dashBanner").innerHTML = banner;
+}
+
+/* ================= CALCULADORA ================= */
+/* Função pura (testável): aplica a fórmula oficial do "Conta de verdade". */
+function calcularPreco(v) {
+  const filamento = (v.peso / 1000) * v.precoKg;
+  const energia = v.kw * v.horas * v.kwh;
+  const desgaste = v.desgaste * v.horas;
+  const falhas = (v.falhas / 100) * (filamento + energia + desgaste);
+  const tempo = (v.minutos / 60) * v.valorHora;
+  const custo = filamento + energia + desgaste + falhas + tempo + v.embalagem;
+  const base = custo + v.taxa;
+  const empate = base / (1 - v.comissao / 100);
+  const preco = base / (1 - v.comissao / 100 - v.lucro / 100);
+  return { filamento: filamento, energia: energia, desgaste: desgaste, falhas: falhas, tempo: tempo, custo: custo, empate: empate, preco: preco };
+}
+let calcSaveTimer = null;
+function calcValues() {
+  const v = {};
+  Object.keys(CALC_FIELDS).forEach((id) => { v[CALC_FIELDS[id]] = num($(id).value); });
+  return v;
+}
+function renderCalc() {
+  const v = calcValues();
+  const r = calcularPreco(v);
+  const margemOk = (v.comissao + v.lucro) < 100;
+  $("calcOut").innerHTML =
+    '<div class="line"><span>Filamento</span><span>' + money(r.filamento) + "</span></div>" +
+    '<div class="line"><span>Energia</span><span>' + money(r.energia) + "</span></div>" +
+    '<div class="line"><span>Desgaste da máquina</span><span>' + money(r.desgaste) + "</span></div>" +
+    '<div class="line"><span>Reserva para falhas</span><span>' + money(r.falhas) + "</span></div>" +
+    '<div class="line"><span>Seu tempo</span><span>' + money(r.tempo) + "</span></div>" +
+    '<div class="line"><span>Embalagem</span><span>' + money(v.embalagem) + "</span></div>" +
+    '<div class="line total"><span>Custo real</span><span>' + money(r.custo) + "</span></div>" +
+    '<div class="line"><span>Preço pra empatar (sem lucro)</span><span>' + money(r.empate) + "</span></div>" +
+    (margemOk
+      ? '<div class="line total"><span>Preço com seu lucro</span><span>' + money(r.preco) + "</span></div>"
+      : '<div class="line"><span class="neg">Comissão + lucro somam 100% ou mais — ajuste os percentuais.</span></div>');
+}
+function fillCalc(fromDefaults) {
+  const src = Object.assign({}, CALC_DEFAULTS, (settings && settings.calc) || {});
+  Object.keys(CALC_FIELDS).forEach((id) => {
+    const el = $(id);
+    if (el && (fromDefaults || document.activeElement !== el)) el.value = src[CALC_FIELDS[id]];
+  });
+  renderCalc();
+}
+Object.keys(CALC_FIELDS).forEach((id) => {
+  document.addEventListener("input", (ev) => {
+    if (ev.target && ev.target.id === id) {
+      renderCalc();
+      clearTimeout(calcSaveTimer);
+      calcSaveTimer = setTimeout(() => {
+        if (me) col("settings").doc("app").set({ calc: calcValues() }, { merge: true }).catch(() => {});
+      }, 600);
+    }
+  });
+});
+
+/* ================= PEDIDOS ================= */
+const orderStatusSel = $("o_status");
+STATUSES.forEach((s) => { const o = document.createElement("option"); o.value = s; o.textContent = s; orderStatusSel.appendChild(o); });
+const filterRow = $("orderFilters");
+["Todos"].concat(STATUSES).forEach((s) => {
+  const b = document.createElement("button");
+  b.className = "chip" + (s === "Todos" ? " active" : ""); b.textContent = s; b.dataset.status = s;
+  b.addEventListener("click", () => { orderFilter = s; filterRow.querySelectorAll(".chip").forEach((c) => c.classList.toggle("active", c.dataset.status === s)); renderOrders(); });
+  filterRow.appendChild(b);
+});
+function renderOrderClientOptions() {
+  const sel = $("o_client");
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">— Sem cliente —</option>' + data.clients.map((c) => '<option value="' + c.id + '">' + esc(c.name) + "</option>").join("");
+  if (cur) sel.value = cur;
+}
+$("orderForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  if (!me) return;
+  const clientId = $("o_client").value || "";
+  const client = data.clients.find((c) => c.id === clientId);
+  const payload = {
+    title: $("o_title").value.trim(),
+    clientId: clientId,
+    clientName: client ? client.name : "",
+    price: num($("o_price").value),
+    status: $("o_status").value,
+    dueDate: $("o_due").value || "",
+    notes: $("o_notes").value.trim()
+  };
+  try {
+    if (editing.order) {
+      const old = data.orders.find((o) => o.id === editing.order);
+      await col("orders").doc(editing.order).update(payload);
+      if (old && old.status !== "Entregue" && payload.status === "Entregue") await addOrderRevenue(payload);
+      toast("Pedido atualizado.");
+    } else {
+      if (!isPremium() && payload.status !== "Entregue" && payload.status !== "Cancelado" && activeOrders().length >= FREE_LIMITS.orders) {
+        toast("Limite do plano Free: " + FREE_LIMITS.orders + " pedidos ativos. Assine o Premium para pedidos ilimitados."); return;
+      }
+      payload.createdAt = serverNow();
+      const ref = await col("orders").add(payload);
+      if (payload.status === "Entregue") await addOrderRevenue(payload);
+      void ref;
+      toast("Pedido criado.");
+    }
+    resetOrderForm();
+  } catch (e) { toast("Não foi possível salvar o pedido. Tente de novo."); }
+});
+async function addOrderRevenue(order) {
+  // A receita é registrada sempre (dado do usuário, na árvore dele);
+  // o que o plano Free bloqueia é a VISÃO do módulo Financeiro, não o registro.
+  try {
+    await col("transactions").add({
+      type: "receita", amount: Number(order.price) || 0,
+      description: "Pedido entregue: " + order.title, category: "Vendas",
+      date: new Date().toISOString().slice(0, 10), createdAt: serverNow()
+    });
+  } catch (e) { /* silencioso: o pedido já foi salvo */ }
+}
+function resetOrderForm() {
+  editing.order = null; $("orderForm").reset(); $("o_status").value = "Orçamento";
+  $("orderFormTitle").textContent = "Novo pedido"; $("orderCancelEdit").classList.add("hidden");
+}
+$("orderCancelEdit").addEventListener("click", resetOrderForm);
+function renderOrders() {
+  if (!me) return;
+  const lim = $("ordersLimit");
+  if (!isPremium()) {
+    lim.innerHTML = '<div class="banner banner-trial">Plano Free: <strong>' + activeOrders().length + " de " + FREE_LIMITS.orders + " pedidos ativos</strong> em uso.</div>";
+  } else lim.innerHTML = "";
+  const list = data.orders.filter((o) => orderFilter === "Todos" || o.status === orderFilter);
+  const box = $("ordersList");
+  if (!list.length) { box.innerHTML = '<div class="empty">Nenhum pedido por aqui ainda. Crie o primeiro no formulário acima. 📦</div>'; return; }
+  box.innerHTML = list.map((o) => {
+    const opts = STATUSES.map((s) => '<option value="' + s + '"' + (s === o.status ? " selected" : "") + ">" + s + "</option>").join("");
+    return '<div class="item"><div class="t">' + esc(o.title) + "</div>" +
+      '<div class="s">' + (o.clientName ? "Cliente: " + esc(o.clientName) + " • " : "") + (o.dueDate ? "Prazo: " + esc(o.dueDate) + " • " : "") + (o.notes ? esc(o.notes) : "") + "</div>" +
+      '<div class="r"><span class="badge ' + STATUS_CLASS[o.status] + '">' + o.status + "</span>" +
+      '<select class="statusSel" data-act="status" data-id="' + o.id + '">' + opts + "</select>" +
+      '<button class="miniBtn" data-act="edit" data-id="' + o.id + '">Editar</button>' +
+      '<button class="miniBtn red" data-act="del" data-id="' + o.id + '">Excluir</button>' +
+      '<span class="price">' + money(o.price) + "</span></div></div>";
+  }).join("");
+}
+$("ordersList").addEventListener("change", async (ev) => {
+  const el = ev.target;
+  if (el.dataset.act !== "status") return;
+  const o = data.orders.find((x) => x.id === el.dataset.id); if (!o) return;
+  const novo = el.value;
+  try {
+    await col("orders").doc(o.id).update({ status: novo });
+    if (o.status !== "Entregue" && novo === "Entregue") { await addOrderRevenue(Object.assign({}, o, { status: novo })); toast("Pedido entregue! Receita lançada no Financeiro."); }
+  } catch (e) { toast("Não foi possível mudar o status."); }
+});
+$("ordersList").addEventListener("click", async (ev) => {
+  const el = ev.target.closest("[data-act]"); if (!el) return;
+  const o = data.orders.find((x) => x.id === el.dataset.id); if (!o) return;
+  if (el.dataset.act === "edit") {
+    editing.order = o.id;
+    $("o_title").value = o.title || ""; $("o_client").value = o.clientId || "";
+    $("o_price").value = o.price != null ? o.price : ""; $("o_status").value = o.status || "Orçamento";
+    $("o_due").value = o.dueDate || ""; $("o_notes").value = o.notes || "";
+    $("orderFormTitle").textContent = "Editar pedido"; $("orderCancelEdit").classList.remove("hidden");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } else if (el.dataset.act === "del") {
+    if (confirm("Excluir o pedido \"" + o.title + "\"?")) {
+      try { await col("orders").doc(o.id).delete(); toast("Pedido excluído."); } catch (e) { toast("Não foi possível excluir."); }
+    }
+  }
+});
+</script>
+<script>
+/* ================= ESTOQUE ================= */
+$("filForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault(); if (!me) return;
+  const payload = {
+    brand: $("f_brand").value.trim(), material: $("f_material").value.trim(), color: $("f_color").value.trim(),
+    cost: num($("f_cost").value), totalWeight: num($("f_total").value), remainingWeight: num($("f_remaining").value)
+  };
+  try {
+    if (editing.filament) {
+      await col("filaments").doc(editing.filament).update(payload); toast("Rolo atualizado.");
+    } else {
+      if (!isPremium() && data.filaments.length >= FREE_LIMITS.filaments) {
+        toast("Limite do plano Free: " + FREE_LIMITS.filaments + " rolos. Assine o Premium para estoque ilimitado."); return;
+      }
+      payload.createdAt = serverNow();
+      await col("filaments").add(payload); toast("Rolo adicionado.");
+    }
+    resetFilForm();
+  } catch (e) { toast("Não foi possível salvar o rolo."); }
+});
+function resetFilForm() {
+  editing.filament = null; $("filForm").reset();
+  $("filFormTitle").textContent = "Novo rolo"; $("filCancelEdit").classList.add("hidden");
+}
+$("filCancelEdit").addEventListener("click", resetFilForm);
+function renderFilaments() {
+  if (!me) return;
+  $("filLimit").innerHTML = isPremium() ? "" :
+    '<div class="banner banner-trial">Plano Free: <strong>' + data.filaments.length + " de " + FREE_LIMITS.filaments + " rolos</strong> em uso.</div>";
+  const box = $("filList");
+  if (!data.filaments.length) { box.innerHTML = '<div class="empty">Nenhum rolo cadastrado ainda. 🧵</div>'; return; }
+  box.innerHTML = data.filaments.map((f) => {
+    const pct = f.totalWeight > 0 ? Math.max(0, Math.min(100, Math.round((f.remainingWeight / f.totalWeight) * 100))) : 0;
+    return '<div class="item"><div class="t">' + esc(f.brand) + " " + esc(f.material) + " — " + esc(f.color) + "</div>" +
+      '<div class="s">Restam ' + (Number(f.remainingWeight) || 0) + " g de " + (Number(f.totalWeight) || 0) + " g (" + pct + "%) • Custo: " + money(f.cost) + "</div>" +
+      '<div class="r"><button class="miniBtn" data-act="edit" data-id="' + f.id + '">Editar</button>' +
+      '<button class="miniBtn red" data-act="del" data-id="' + f.id + '">Excluir</button></div></div>';
+  }).join("");
+}
+$("filList").addEventListener("click", async (ev) => {
+  const el = ev.target.closest("[data-act]"); if (!el) return;
+  const f = data.filaments.find((x) => x.id === el.dataset.id); if (!f) return;
+  if (el.dataset.act === "edit") {
+    editing.filament = f.id;
+    $("f_brand").value = f.brand || ""; $("f_material").value = f.material || ""; $("f_color").value = f.color || "";
+    $("f_cost").value = f.cost != null ? f.cost : ""; $("f_total").value = f.totalWeight != null ? f.totalWeight : "";
+    $("f_remaining").value = f.remainingWeight != null ? f.remainingWeight : "";
+    $("filFormTitle").textContent = "Editar rolo"; $("filCancelEdit").classList.remove("hidden");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } else if (el.dataset.act === "del") {
+    if (confirm("Excluir o rolo " + f.brand + " " + f.material + " " + f.color + "?")) {
+      try { await col("filaments").doc(f.id).delete(); toast("Rolo excluído."); } catch (e) { toast("Não foi possível excluir."); }
+    }
+  }
+});
+
+/* ================= CLIENTES ================= */
+$("cliForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault(); if (!me) return;
+  const payload = { name: $("cl_name").value.trim(), contact: $("cl_contact").value.trim(), notes: $("cl_notes").value.trim() };
+  try {
+    if (editing.client) {
+      await col("clients").doc(editing.client).update(payload); toast("Cliente atualizado.");
+    } else {
+      if (!isPremium() && data.clients.length >= FREE_LIMITS.clients) {
+        toast("Limite do plano Free: " + FREE_LIMITS.clients + " clientes. Assine o Premium para clientes ilimitados."); return;
+      }
+      payload.createdAt = serverNow();
+      await col("clients").add(payload); toast("Cliente cadastrado.");
+    }
+    resetCliForm();
+  } catch (e) { toast("Não foi possível salvar o cliente."); }
+});
+function resetCliForm() {
+  editing.client = null; $("cliForm").reset();
+  $("cliFormTitle").textContent = "Novo cliente"; $("cliCancelEdit").classList.add("hidden");
+}
+$("cliCancelEdit").addEventListener("click", resetCliForm);
+function renderClients() {
+  if (!me) return;
+  $("cliLimit").innerHTML = isPremium() ? "" :
+    '<div class="banner banner-trial">Plano Free: <strong>' + data.clients.length + " de " + FREE_LIMITS.clients + " clientes</strong> em uso.</div>";
+  const box = $("cliList");
+  if (!data.clients.length) { box.innerHTML = '<div class="empty">Nenhum cliente cadastrado ainda. 👥</div>'; return; }
+  box.innerHTML = data.clients.map((c) => {
+    const n = data.orders.filter((o) => o.clientId === c.id).length;
+    return '<div class="item"><div class="t">' + esc(c.name) + "</div>" +
+      '<div class="s">' + (c.contact ? esc(c.contact) + " • " : "") + n + (n === 1 ? " pedido" : " pedidos") + (c.notes ? " • " + esc(c.notes) : "") + "</div>" +
+      '<div class="r"><button class="miniBtn" data-act="edit" data-id="' + c.id + '">Editar</button>' +
+      '<button class="miniBtn red" data-act="del" data-id="' + c.id + '">Excluir</button></div></div>';
+  }).join("");
+}
+$("cliList").addEventListener("click", async (ev) => {
+  const el = ev.target.closest("[data-act]"); if (!el) return;
+  const c = data.clients.find((x) => x.id === el.dataset.id); if (!c) return;
+  if (el.dataset.act === "edit") {
+    editing.client = c.id;
+    $("cl_name").value = c.name || ""; $("cl_contact").value = c.contact || ""; $("cl_notes").value = c.notes || "";
+    $("cliFormTitle").textContent = "Editar cliente"; $("cliCancelEdit").classList.remove("hidden");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } else if (el.dataset.act === "del") {
+    if (confirm("Excluir o cliente " + c.name + "? Os pedidos dele ficam sem cliente vinculado.")) {
+      try { await col("clients").doc(c.id).delete(); toast("Cliente excluído."); } catch (e) { toast("Não foi possível excluir."); }
+    }
+  }
+});
+
+/* ================= FINANCEIRO (Premium) ================= */
+$("t_date").value = new Date().toISOString().slice(0, 10);
+$("txForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault(); if (!me) return;
+  if (!isPremium()) { toast("O Financeiro é do plano Premium."); return; }
+  const payload = {
+    type: $("t_type").value, amount: num($("t_amount").value),
+    description: $("t_desc").value.trim(), category: $("t_cat").value.trim(), date: $("t_date").value
+  };
+  try {
+    if (editing.transaction) {
+      await col("transactions").doc(editing.transaction).update(payload); toast("Lançamento atualizado.");
+    } else {
+      payload.createdAt = serverNow();
+      await col("transactions").add(payload); toast("Lançamento salvo.");
+    }
+    resetTxForm();
+  } catch (e) { toast("Não foi possível salvar o lançamento."); }
+});
+function resetTxForm() {
+  editing.transaction = null; $("txForm").reset(); $("t_date").value = new Date().toISOString().slice(0, 10);
+  $("txFormTitle").textContent = "Novo lançamento"; $("txCancelEdit").classList.add("hidden");
+}
+$("txCancelEdit").addEventListener("click", resetTxForm);
+function renderFinance() {
+  if (!me) return;
+  const prem = isPremium();
+  $("finLocked").classList.toggle("hidden", prem);
+  $("finBody").classList.toggle("hidden", !prem);
+  if (!prem) return;
+  const rec = data.transactions.filter((t) => t.type === "receita").reduce((a, t) => a + (Number(t.amount) || 0), 0);
+  const des = data.transactions.filter((t) => t.type === "despesa").reduce((a, t) => a + (Number(t.amount) || 0), 0);
+  $("finIn").textContent = money(rec); $("finOut").textContent = money(des); $("finBal").textContent = money(rec - des);
+  const box = $("txList");
+  if (!data.transactions.length) { box.innerHTML = '<div class="empty">Nenhum lançamento ainda. 💰</div>'; return; }
+  box.innerHTML = data.transactions.map((t) =>
+    '<div class="item"><div class="t">' + esc(t.description) + "</div>" +
+    '<div class="s">' + (t.type === "receita" ? "Receita" : "Despesa") + (t.category ? " • " + esc(t.category) : "") + (t.date ? " • " + esc(t.date) : "") + "</div>" +
+    '<div class="r"><button class="miniBtn" data-act="edit" data-id="' + t.id + '">Editar</button>' +
+    '<button class="miniBtn red" data-act="del" data-id="' + t.id + '">Excluir</button>' +
+    '<span class="price ' + (t.type === "receita" ? "pos" : "neg") + '">' + (t.type === "receita" ? "+ " : "− ") + money(t.amount) + "</span></div></div>"
+  ).join("");
+}
+$("txList").addEventListener("click", async (ev) => {
+  const el = ev.target.closest("[data-act]"); if (!el) return;
+  const t = data.transactions.find((x) => x.id === el.dataset.id); if (!t) return;
+  if (el.dataset.act === "edit") {
+    editing.transaction = t.id;
+    $("t_type").value = t.type || "receita"; $("t_amount").value = t.amount != null ? t.amount : "";
+    $("t_desc").value = t.description || ""; $("t_cat").value = t.category || ""; $("t_date").value = t.date || "";
+    $("txFormTitle").textContent = "Editar lançamento"; $("txCancelEdit").classList.remove("hidden");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } else if (el.dataset.act === "del") {
+    if (confirm("Excluir este lançamento?")) {
+      try { await col("transactions").doc(t.id).delete(); toast("Lançamento excluído."); } catch (e) { toast("Não foi possível excluir."); }
+    }
+  }
+});
+
+/* ================= PLANOS ================= */
+function renderPlans() {
+  if (!me || !profile) return;
+  let cur;
+  if (isPremium() && profile.plan === "premium") {
+    cur = "<strong>⭐ Seu plano: Premium ativo.</strong><br><span class='statLbl'>Assinatura via Mercado Pago. Aproveite tudo ilimitado.</span>";
+  } else if (isPremium() && profile.premiumSource === "trial") {
+    cur = "<strong>🎁 Seu plano: Premium — mês grátis.</strong><br><span class='statLbl'>Restam " + daysLeft(profile.trialEndsAt) +
+      " dias (até " + fmtDate(profile.trialEndsAt) + "). Sem cartão e sem cobrança automática: ao fim do teste, você escolhe se assina.</span>";
+  } else {
+    cur = "<strong>Seu plano: Free.</strong><br><span class='statLbl'>Calculadora completa, até " + FREE_LIMITS.orders + " pedidos ativos, " +
+      FREE_LIMITS.filaments + " rolos e " + FREE_LIMITS.clients + " clientes. Assine para liberar tudo e o Financeiro.</span>";
+  }
+  $("planCurrent").innerHTML = cur;
+  $("planBanner").innerHTML = (hasPendingIntent() && !isPremium())
+    ? '<div class="banner banner-wait">⏳ <strong>Assinatura aguardando a confirmação do pagamento.</strong> Pagou no Mercado Pago? A liberação é automática, em alguns minutos.</div>'
+    : "";
+}
+document.querySelectorAll("[data-buy]").forEach((b) => {
+  b.addEventListener("click", async () => {
+    if (!me) return;
+    const plano = b.dataset.buy;
+    try {
+      // 1) Registra a intenção (coleção raiz, create-only) para a conciliação do pagamento.
+      await db.collection("subscriptionIntents").add({
+        uid: me.uid, email: me.email || (profile && profile.email) || "", plan: plano, createdAt: serverNow()
+      });
+      // 2) Marca localmente (doc próprio legível) para exibir o banner de espera.
+      await col("settings").doc("app").set({ lastIntentAt: serverNow(), lastIntentPlan: plano }, { merge: true });
+    } catch (e) { /* mesmo se o registro falhar, o checkout abre */ }
+    toast("Abrindo o pagamento seguro do Mercado Pago…");
+    window.open(PLAN_LINKS[plano], "_blank", "noopener");
+  });
+});
+
+/* ================= CONTA ================= */
+function renderAccount() {
+  if (!me || !profile) return;
+  $("accName").textContent = profile.name || "—";
+  $("accEmail").textContent = profile.email || me.email || "—";
+  $("accPlan").textContent = planLabel();
+  $("accCreated").textContent = fmtDate(profile.createdAt);
+  const isPasswordUser = (me.providerData || []).some((p) => p.providerId === "password");
+  $("passCard").style.display = isPasswordUser ? "" : "none";
+  $("passNote").textContent = isPasswordUser ? "" : "Você entrou com o Google — a senha é a da sua conta Google.";
+}
+$("nameForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault(); if (!me) return;
+  const name = $("newName").value.trim(); if (!name) return;
+  try {
+    await db.collection("users").doc(me.uid).update({ name: name });
+    try { await me.updateProfile({ displayName: name }); } catch (e) {}
+    $("newName").value = ""; toast("Nome atualizado.");
+  } catch (e) { toast("Não foi possível salvar o nome."); }
+});
+$("passForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault(); if (!me) return;
+  try {
+    const cred = firebase.auth.EmailAuthProvider.credential(me.email, $("curPass").value);
+    await me.reauthenticateWithCredential(cred);
+    await me.updatePassword($("newPass").value);
+    $("passForm").reset(); toast("Senha trocada com sucesso.");
+  } catch (e) { toast(authError(e)); }
+});
+</script>
+</body>
+</html>
