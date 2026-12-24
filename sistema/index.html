@@ -68,12 +68,19 @@
   .planBadge.free{background:var(--card2); color:var(--muted); border:1px solid var(--line)}
   main{max-width:1020px; margin:0 auto; padding:1.1rem 1rem 6.5rem}
   nav.tabs{position:fixed; left:0; right:0; bottom:0; z-index:30; background:rgba(15,15,18,.97); border-top:1px solid var(--line);
-    display:flex; overflow-x:auto; scrollbar-width:none}
-  nav.tabs::-webkit-scrollbar{display:none}
-  nav.tabs button{flex:1 0 auto; background:none; border:none; color:var(--muted); font-size:.72rem; font-weight:600;
-    padding:.6rem .45rem .75rem; display:flex; flex-direction:column; align-items:center; gap:.22rem; min-width:64px}
+    display:flex}
+  nav.tabs button{flex:1 1 0; min-width:0; background:none; border:none; color:var(--muted); font-size:.72rem; font-weight:600;
+    padding:.6rem .2rem .75rem; display:flex; flex-direction:column; align-items:center; gap:.22rem}
   nav.tabs button .ico{font-size:1.15rem; line-height:1}
   nav.tabs button.active{color:var(--orange)}
+  .moreGrid{display:grid; grid-template-columns:1fr 1fr; gap:.8rem}
+  .moreCard{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:1.05rem 1rem;
+    min-height:108px; display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:.28rem;
+    text-align:left; color:var(--txt)}
+  .moreCard .ico{font-size:1.7rem; line-height:1}
+  .moreCard .nm{font-size:1rem; font-weight:700}
+  .moreCard .ds{font-size:.82rem; color:var(--muted); line-height:1.35}
+  .moreCard:active{border-color:var(--orange)}
   @media(min-width:760px){
     nav.tabs{position:sticky; bottom:auto; top:57px; justify-content:center; background:var(--bg)}
     nav.tabs button{flex-direction:row; font-size:.9rem; padding:.7rem .9rem}
@@ -192,10 +199,7 @@
     <button data-view="calculadora"><span class="ico">🧮</span>Calculadora</button>
     <button data-view="pedidos"><span class="ico">📦</span>Pedidos</button>
     <button data-view="estoque"><span class="ico">🧵</span>Estoque</button>
-    <button data-view="clientes"><span class="ico">👥</span>Clientes</button>
-    <button data-view="financeiro"><span class="ico">💰</span>Financeiro</button>
-    <button data-view="planos"><span class="ico">⭐</span>Planos</button>
-    <button data-view="conta"><span class="ico">⚙️</span>Conta e assinatura</button>
+    <button data-view="mais"><span class="ico">⊞</span>Mais</button>
   </nav>
 
   <main>
@@ -438,6 +442,21 @@
         <div class="rowBtns">
           <button class="btn btn-danger btn-small" id="btnDeleteAccount" type="button">Excluir minha conta</button>
         </div>
+      </div>
+    </section>
+
+    <section id="view-mais" class="view hidden">
+      <h2>Mais opções</h2>
+      <p class="lead">Tudo do sistema, num lugar só. Toque pra ir direto.</p>
+      <div class="moreGrid">
+        <button type="button" class="moreCard" data-goto="inicio"><span class="ico">🏠</span><span class="nm">Início</span><span class="ds">Resumo da sua oficina</span></button>
+        <button type="button" class="moreCard" data-goto="calculadora"><span class="ico">🧮</span><span class="nm">Calculadora</span><span class="ds">Descubra o preço certo da peça</span></button>
+        <button type="button" class="moreCard" data-goto="pedidos"><span class="ico">📦</span><span class="nm">Pedidos</span><span class="ds">Suas encomendas</span></button>
+        <button type="button" class="moreCard" data-goto="estoque"><span class="ico">🧵</span><span class="nm">Estoque</span><span class="ds">Seus rolos de filamento</span></button>
+        <button type="button" class="moreCard" data-goto="clientes"><span class="ico">👥</span><span class="nm">Clientes</span><span class="ds">Quem compra de você</span></button>
+        <button type="button" class="moreCard" data-goto="financeiro"><span class="ico">💰</span><span class="nm">Financeiro</span><span class="ds">Dinheiro que entra e sai</span></button>
+        <button type="button" class="moreCard" data-goto="planos"><span class="ico">⭐</span><span class="nm">Planos</span><span class="ds">Seu plano e o Premium</span></button>
+        <button type="button" class="moreCard" data-goto="conta"><span class="ico">⚙️</span><span class="nm">Conta e assinatura</span><span class="ds">Seus dados e sua assinatura</span></button>
       </div>
     </section>
   </main>
@@ -709,7 +728,9 @@ document.querySelectorAll("#tabs button").forEach((b) => {
 });
 document.querySelectorAll("[data-goto]").forEach((b) => b.addEventListener("click", () => go(b.dataset.goto)));
 function go(view) {
-  document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
+  const tabOf = { clientes: "mais", financeiro: "mais", planos: "mais", conta: "mais", mais: "mais" };
+  const tab = tabOf[view] || view;
+  document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("active", b.dataset.view === tab));
   document.querySelectorAll(".view").forEach((v) => v.classList.add("hidden"));
   $("view-" + view).classList.remove("hidden");
   window.scrollTo({ top: 0 });
