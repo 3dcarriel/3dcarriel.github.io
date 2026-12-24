@@ -32,7 +32,12 @@
   .authCard h1 span{color:var(--orange)}
   .authCard p.sub{color:var(--muted); font-size:.92rem; margin:.45rem 0 1.4rem}
   .btn{display:inline-flex; align-items:center; justify-content:center; gap:.55rem; border:none; border-radius:12px;
-    padding:.85rem 1.1rem; font-weight:700; font-size:1rem; width:100%; transition:transform .06s ease, filter .15s}
+    padding:.85rem 1.1rem; font-weight:700; font-size:1rem; width:100%; min-height:48px; transition:transform .06s ease, filter .15s}
+  .formCard .rowBtns .btn-orange{min-height:48px; padding:.8rem 1.4rem; font-size:1rem}
+  .lockBox .btn{min-height:48px}
+  .calcPhrase{font-size:1.3rem; font-weight:800; line-height:1.3; margin-bottom:.3rem}
+  .calcPhrase strong{color:var(--orange2)}
+  .calcSupport{color:var(--muted); font-size:.95rem; margin-bottom:.8rem}
   .btn:active{transform:scale(.98)}
   .btn-orange{background:linear-gradient(180deg,var(--orange2),var(--orange)); color:#1A0E02}
   .btn-orange:hover{filter:brightness(1.07)}
@@ -149,7 +154,7 @@
   <div class="authCard">
     <img src="logo.png" alt="3DCarriel">
     <h1>Sistema Premium <span>3DCarriel</span></h1>
-    <p class="sub">Gestão completa da sua oficina de impressão 3D: preço certo, pedidos, estoque, clientes e financeiro.</p>
+    <p class="sub">Cuide da sua oficina de impressão 3D sem complicação: preço certo, pedidos, filamentos, clientes e o dinheiro.</p>
     <div class="trialPill">🎁 1 mês de Premium grátis ao criar sua conta</div>
     <div id="authMsg"></div>
     <button id="btnGoogle" class="btn btn-google" type="button">Entrar com o Google</button>
@@ -179,11 +184,11 @@
     <img src="logo.png" alt="3C">
     <div class="brand">Sistema Premium <span>3DCarriel</span></div>
     <div class="spacer"></div>
-    <span id="planBadge" class="planBadge free">Free</span>
+    <span id="planBadge" class="planBadge free">Grátis</span>
   </header>
 
   <nav class="tabs" id="tabs">
-    <button data-view="dashboard" class="active"><span class="ico">🏠</span>Resumo</button>
+    <button data-view="inicio" class="active"><span class="ico">🏠</span>Início</button>
     <button data-view="calculadora"><span class="ico">🧮</span>Calculadora</button>
     <button data-view="pedidos"><span class="ico">📦</span>Pedidos</button>
     <button data-view="estoque"><span class="ico">🧵</span>Estoque</button>
@@ -194,10 +199,10 @@
   </nav>
 
   <main>
-    <!-- DASHBOARD -->
-    <section id="view-dashboard" class="view">
+    <!-- INÍCIO -->
+    <section id="view-inicio" class="view">
       <h2 id="dashHello">Olá!</h2>
-      <p class="lead">O resumo da sua oficina num relance.</p>
+      <p class="lead">Tudo da sua oficina, num relance só.</p>
       <div id="dashBanner"></div>
       <div class="grid c3">
         <div class="card"><div class="statNum" id="stOrdersActive">0</div><div class="statLbl">Pedidos ativos</div></div>
@@ -205,9 +210,9 @@
         <div class="card"><div class="statNum" id="stClients">0</div><div class="statLbl">Clientes</div></div>
         <div class="card"><div class="statNum" id="stSpools">0</div><div class="statLbl">Rolos de filamento</div></div>
         <div class="card"><div class="statNum" id="stFilamentKg">0 kg</div><div class="statLbl">Filamento disponível</div></div>
-        <div class="card"><div class="statNum" id="stBalance">—</div><div class="statLbl">Saldo do financeiro</div></div>
+        <div class="card"><div class="statNum" id="stBalance">—</div><div class="statLbl">Saldo do dinheiro</div></div>
       </div>
-      <h3 style="margin:1.3rem 0 .6rem">Pedidos por status</h3>
+      <h3 style="margin:1.3rem 0 .6rem">Seus pedidos, por etapa</h3>
       <div class="card" id="dashStatus"></div>
       <h3 style="margin:1.3rem 0 .6rem">Seu plano</h3>
       <div class="card" id="dashPlan"></div>
@@ -215,47 +220,48 @@
 
     <!-- CALCULADORA -->
     <section id="view-calculadora" class="view hidden">
-      <h2>Calculadora de precificação</h2>
-      <p class="lead">O preço certo da sua peça, com todos os custos — a mesma conta dos vídeos "Conta de verdade". Liberada em todos os planos.</p>
+      <h2>Calculadora: quanto cobrar pela peça?</h2>
+      <p class="lead">Preenche só o que for diferente da sua oficina — o resto já deixei pronto. É a mesma conta dos vídeos "Conta de verdade", e é grátis em todos os planos.</p>
       <div class="formCard">
         <div class="formGrid">
-          <div><label>Peso da peça (g)</label><input id="c_peso" type="number" step="any" min="0"></div>
-          <div><label>Preço do filamento (R$/kg)</label><input id="c_precoKg" type="number" step="any" min="0"></div>
-          <div><label>Tempo de impressão (h)</label><input id="c_horas" type="number" step="any" min="0"></div>
+          <div><label>Quanto pesa a peça pronta? (gramas)</label><input id="c_peso" type="number" step="any" min="0"></div>
+          <div><label>Quanto custa o rolo de filamento? (R$ por kg)</label><input id="c_precoKg" type="number" step="any" min="0"></div>
+          <div><label>Quanto tempo a impressora fica ligada? (horas)</label><input id="c_horas" type="number" step="any" min="0"></div>
           <div><label>Consumo da impressora (kW)</label><input id="c_kw" type="number" step="any" min="0"></div>
-          <div><label>Preço da energia (R$/kWh)</label><input id="c_kwh" type="number" step="any" min="0"></div>
-          <div><label>Reserva de desgaste (R$/h)</label><input id="c_desgaste" type="number" step="any" min="0"></div>
-          <div><label>Reserva para falhas (%)</label><input id="c_falhas" type="number" step="any" min="0"></div>
-          <div><label>Seu tempo na peça (min)</label><input id="c_minutos" type="number" step="any" min="0"></div>
-          <div><label>Quanto vale sua hora (R$)</label><input id="c_valorHora" type="number" step="any" min="0"></div>
-          <div><label>Embalagem (R$)</label><input id="c_embalagem" type="number" step="any" min="0"></div>
-          <div><label>Comissão do marketplace (%)</label><input id="c_comissao" type="number" step="any" min="0"></div>
-          <div><label>Taxa fixa por venda (R$)</label><input id="c_taxa" type="number" step="any" min="0"></div>
-          <div><label>Lucro sobre o preço (%)</label><input id="c_lucro" type="number" step="any" min="0"></div>
+          <div><label>Preço da luz (R$ por kWh)</label><input id="c_kwh" type="number" step="any" min="0"></div>
+          <div><label>Reserva pro desgaste da impressora (R$ por hora)</label><input id="c_desgaste" type="number" step="any" min="0"></div>
+          <div><label>Peças que dão errado (%)</label><input id="c_falhas" type="number" step="any" min="0"></div>
+          <div><label>Seu tempo mexendo na peça (minutos)</label><input id="c_minutos" type="number" step="any" min="0"></div>
+          <div><label>Quanto vale a sua hora de trabalho? (R$)</label><input id="c_valorHora" type="number" step="any" min="0"></div>
+          <div><label>Caixa e embalagem (R$)</label><input id="c_embalagem" type="number" step="any" min="0"></div>
+          <div><label>Comissão de onde você vende (%)</label><input id="c_comissao" type="number" step="any" min="0"></div>
+          <div><label>Taxa fixa de cada venda (R$)</label><input id="c_taxa" type="number" step="any" min="0"></div>
+          <div><label>Lucro que você quer ter (%)</label><input id="c_lucro" type="number" step="any" min="0"></div>
         </div>
+        <button class="btn btn-orange" type="button" id="btnCalc" style="margin-top:1rem">Calcular meu preço</button>
         <div class="calcOut" id="calcOut"></div>
-        <p class="statLbl" style="margin-top:.7rem">Suas alterações são salvas automaticamente como padrão da sua conta.</p>
+        <p class="statLbl" style="margin-top:.7rem">Pode deixar assim: o sistema lembra esses números pra próxima vez.</p>
       </div>
     </section>
 
     <!-- PEDIDOS -->
     <section id="view-pedidos" class="view hidden">
       <h2>Pedidos</h2>
-      <p class="lead">Do orçamento à entrega. Pedido entregue vira receita no Financeiro automaticamente.</p>
+      <p class="lead">Suas encomendas, do pedido até a entrega. Quando você marca como entregue, o valor entra sozinho no Financeiro.</p>
       <div id="ordersLimit"></div>
       <div class="formCard">
         <h3 id="orderFormTitle" style="margin-bottom:.8rem">Novo pedido</h3>
         <form id="orderForm">
           <div class="formGrid">
-            <div class="full"><label>O que é o pedido?</label><input id="o_title" required placeholder="Ex.: Suporte de fone personalizado"></div>
-            <div><label>Cliente</label><select id="o_client"></select></div>
-            <div><label>Preço combinado (R$)</label><input id="o_price" type="number" step="any" min="0" required></div>
-            <div><label>Status</label><select id="o_status"></select></div>
-            <div><label>Prazo (opcional)</label><input id="o_due" type="date"></div>
-            <div class="full"><label>Observações</label><textarea id="o_notes" rows="2" placeholder="Cor, material, detalhes…"></textarea></div>
+            <div class="full"><label>O que é a peça?</label><input id="o_title" required placeholder="Ex.: suporte de celular"></div>
+            <div><label>Quem pediu? (cliente)</label><select id="o_client"></select></div>
+            <div><label>Quanto você cobrou? (R$)</label><input id="o_price" type="number" step="any" min="0" required></div>
+            <div><label>Situação do pedido</label><select id="o_status"></select></div>
+            <div><label>Data de entrega (se tiver)</label><input id="o_due" type="date"></div>
+            <div class="full"><label>Anotações</label><textarea id="o_notes" rows="2" placeholder="Cor, material, detalhes…"></textarea></div>
           </div>
           <div class="rowBtns">
-            <button class="btn btn-orange btn-small" type="submit">Salvar pedido</button>
+            <button class="btn btn-orange btn-small" type="submit" id="orderSubmit">Salvar pedido</button>
             <button class="btn btn-ghost btn-small hidden" type="button" id="orderCancelEdit">Cancelar edição</button>
           </div>
         </form>
@@ -267,21 +273,21 @@
     <!-- ESTOQUE -->
     <section id="view-estoque" class="view hidden">
       <h2>Estoque de filamentos</h2>
-      <p class="lead">Seus rolos, quanto resta de cada um e quanto custaram.</p>
+      <p class="lead">Seus rolos: quanto resta de cada um e quanto você pagou.</p>
       <div id="filLimit"></div>
       <div class="formCard">
         <h3 id="filFormTitle" style="margin-bottom:.8rem">Novo rolo</h3>
         <form id="filForm">
           <div class="formGrid">
             <div><label>Marca</label><input id="f_brand" required placeholder="Ex.: Voolt3D"></div>
-            <div><label>Material</label><input id="f_material" required placeholder="Ex.: PLA, PETG, ASA"></div>
+            <div><label>Material</label><input id="f_material" required placeholder="Ex.: PLA preto, PETG, ASA"></div>
             <div><label>Cor</label><input id="f_color" required placeholder="Ex.: Preto"></div>
-            <div><label>Custo do rolo (R$)</label><input id="f_cost" type="number" step="any" min="0" required></div>
-            <div><label>Peso total (g)</label><input id="f_total" type="number" step="any" min="0" required></div>
-            <div><label>Peso restante (g)</label><input id="f_remaining" type="number" step="any" min="0" required></div>
+            <div><label>Quanto você pagou no rolo? (R$)</label><input id="f_cost" type="number" step="any" min="0" required></div>
+            <div><label>Peso do rolo cheio (gramas)</label><input id="f_total" type="number" step="any" min="0" required></div>
+            <div><label>Quanto ainda resta? (gramas)</label><input id="f_remaining" type="number" step="any" min="0" required></div>
           </div>
           <div class="rowBtns">
-            <button class="btn btn-orange btn-small" type="submit">Salvar rolo</button>
+            <button class="btn btn-orange btn-small" type="submit" id="filSubmit">Adicionar filamento</button>
             <button class="btn btn-ghost btn-small hidden" type="button" id="filCancelEdit">Cancelar edição</button>
           </div>
         </form>
@@ -298,12 +304,12 @@
         <h3 id="cliFormTitle" style="margin-bottom:.8rem">Novo cliente</h3>
         <form id="cliForm">
           <div class="formGrid">
-            <div><label>Nome</label><input id="cl_name" required placeholder="Nome do cliente"></div>
-            <div><label>Contato (WhatsApp, e-mail…)</label><input id="cl_contact" placeholder="(00) 00000-0000"></div>
-            <div class="full"><label>Observações</label><textarea id="cl_notes" rows="2" placeholder="Preferências, endereço de entrega…"></textarea></div>
+            <div><label>Nome do cliente</label><input id="cl_name" required placeholder="Ex.: Maria Silva"></div>
+            <div><label>Telefone / WhatsApp</label><input id="cl_contact" placeholder="(00) 00000-0000"></div>
+            <div class="full"><label>Anotações</label><textarea id="cl_notes" rows="2" placeholder="Preferências, endereço de entrega…"></textarea></div>
           </div>
           <div class="rowBtns">
-            <button class="btn btn-orange btn-small" type="submit">Salvar cliente</button>
+            <button class="btn btn-orange btn-small" type="submit" id="cliSubmit">Cadastrar cliente</button>
             <button class="btn btn-ghost btn-small hidden" type="button" id="cliCancelEdit">Cancelar edição</button>
           </div>
         </form>
@@ -314,31 +320,31 @@
     <!-- FINANCEIRO -->
     <section id="view-financeiro" class="view hidden">
       <h2>Financeiro</h2>
-      <p class="lead">Receitas e despesas da oficina, sem mistério.</p>
+      <p class="lead">O dinheiro que entra e o que sai da sua oficina, sem mistério.</p>
       <div id="finLocked" class="lockBox hidden">
         <div class="big">🔒</div>
         <h3>O Financeiro é do plano Premium</h3>
-        <p style="color:var(--muted); margin:.5rem 0 1.1rem">Controle receitas, despesas e o saldo real da sua oficina. No mês grátis ele já vem liberado.</p>
+        <p style="color:var(--muted); margin:.5rem 0 1.1rem">Aqui você anota o dinheiro que entra e o que sai, e vê quanto sobra de verdade. No mês grátis ele já vem liberado.</p>
         <button class="btn btn-orange btn-small" data-goto="planos">Ver planos</button>
       </div>
       <div id="finBody" class="hidden">
         <div class="grid c3" style="margin-bottom:1.1rem">
-          <div class="card"><div class="statNum pos" id="finIn">R$ 0,00</div><div class="statLbl">Receitas</div></div>
-          <div class="card"><div class="statNum neg" id="finOut">R$ 0,00</div><div class="statLbl">Despesas</div></div>
+          <div class="card"><div class="statNum pos" id="finIn">R$ 0,00</div><div class="statLbl">Entrou</div></div>
+          <div class="card"><div class="statNum neg" id="finOut">R$ 0,00</div><div class="statLbl">Saiu</div></div>
           <div class="card"><div class="statNum" id="finBal">R$ 0,00</div><div class="statLbl">Saldo</div></div>
         </div>
         <div class="formCard">
-          <h3 id="txFormTitle" style="margin-bottom:.8rem">Novo lançamento</h3>
+          <h3 id="txFormTitle" style="margin-bottom:.8rem">Anotar receita ou despesa</h3>
           <form id="txForm">
             <div class="formGrid">
-              <div><label>Tipo</label><select id="t_type"><option value="receita">Receita</option><option value="despesa">Despesa</option></select></div>
-              <div><label>Valor (R$)</label><input id="t_amount" type="number" step="any" min="0" required></div>
-              <div class="full"><label>Descrição</label><input id="t_desc" required placeholder="Ex.: Venda de suporte / Compra de filamento"></div>
-              <div><label>Categoria</label><input id="t_cat" placeholder="Ex.: Vendas, Insumos, Energia"></div>
+              <div><label>É receita ou despesa?</label><select id="t_type"><option value="receita">Receita (entrou)</option><option value="despesa">Despesa (saiu)</option></select></div>
+              <div><label>Quanto? (R$)</label><input id="t_amount" type="number" step="any" min="0" required></div>
+              <div class="full"><label>O que foi?</label><input id="t_desc" required placeholder="Ex.: Venda de suporte / Compra de filamento"></div>
+              <div><label>Categoria (pra organizar)</label><input id="t_cat" placeholder="Ex.: Vendas, Material, Luz"></div>
               <div><label>Data</label><input id="t_date" type="date" required></div>
             </div>
             <div class="rowBtns">
-              <button class="btn btn-orange btn-small" type="submit">Salvar lançamento</button>
+              <button class="btn btn-orange btn-small" type="submit" id="txSubmit">Lançar receita/despesa</button>
               <button class="btn btn-ghost btn-small hidden" type="button" id="txCancelEdit">Cancelar edição</button>
             </div>
           </form>
@@ -362,38 +368,38 @@
         <div class="planCard">
           <div class="pname">Mensal</div>
           <div class="pprice">R$ 19,90<small>/mês</small></div>
-          <ul><li>Pedidos, rolos e clientes ilimitados</li><li>Financeiro completo</li><li>Dados salvos na sua conta, na nuvem</li><li>Cancele quando quiser</li></ul>
+          <ul><li>Tudo ilimitado + Financeiro completo</li><li>Suas coisas salvas na sua conta, na nuvem</li><li>Cancele quando quiser</li></ul>
           <button class="btn btn-orange" data-buy="mensal">Assinar o Mensal</button>
         </div>
         <div class="planCard best">
           <span class="tagBest">MELHOR VALOR • 2 MESES GRÁTIS</span>
           <div class="pname">Anual</div>
           <div class="pprice">R$ 179,90<small>/ano</small></div>
-          <ul><li>Tudo do Mensal</li><li>Sai por R$ 14,99/mês</li><li>Um pagamento só por ano</li><li>Financeiro completo</li></ul>
+          <ul><li>Tudo ilimitado + Financeiro completo</li><li>Sai por R$ 14,99/mês</li><li>Um pagamento só por ano</li><li>Cancele quando quiser</li></ul>
           <button class="btn btn-orange" data-buy="anual">Assinar o Anual</button>
         </div>
       </div>
       <div class="card" style="margin-top:1.1rem">
-        <h3>Plano Free (atual)</h3>
-        <p style="color:var(--muted); font-size:.93rem">Calculadora completa liberada • até 10 pedidos ativos • até 5 rolos • até 10 clientes • sem Financeiro. Seus dados nunca são apagados ao fim do mês grátis: você só volta aos limites do Free.</p>
+        <h3>Plano grátis (Free)</h3>
+        <p style="color:var(--muted); font-size:.93rem">Pra começar: calculadora completa + até 10 pedidos, 5 rolos e 10 clientes (sem o Financeiro). E pode ficar tranquilo: suas coisas nunca são apagadas quando o mês grátis acaba — você só volta a esses limites.</p>
       </div>
     </section>
 
     <!-- CONTA E ASSINATURA -->
     <section id="view-conta" class="view hidden">
       <h2>Conta e assinatura</h2>
-      <p class="lead">Seu perfil, sua assinatura e a segurança da conta. Tudo o que você cadastra fica salvo automaticamente nesta conta, na nuvem — entre de qualquer aparelho com seu login e encontre tudo.</p>
+      <p class="lead">Seu nome, sua assinatura e a segurança da conta. Tudo fica salvo sozinho na nuvem: entre de qualquer aparelho e encontre suas coisas.</p>
 
       <!-- PERFIL -->
       <div class="formCard">
         <h3 style="margin-bottom:.8rem">Perfil</h3>
         <form id="nameForm">
-          <div class="field"><label>Nome</label><input id="newName" required></div>
+          <div class="field"><label>Seu nome</label><input id="newName" required></div>
           <button class="btn btn-ghost btn-small" type="submit">Salvar nome</button>
         </form>
         <div style="margin-top:1rem">
           <div class="kv"><span class="k">E-mail</span><span id="accEmail">—</span></div>
-          <div class="kv"><span class="k">Forma de acesso</span><span id="accProvider">—</span></div>
+          <div class="kv"><span class="k">Você entra com</span><span id="accProvider">—</span></div>
           <div class="kv"><span class="k">Conta criada em</span><span id="accCreated">—</span></div>
         </div>
       </div>
@@ -513,28 +519,30 @@ function toast(msg) {
 function showAuthMsg(msg, ok) {
   $("authMsg").innerHTML = msg ? '<div class="msg ' + (ok ? "msg-ok" : "msg-error") + '">' + esc(msg) + "</div>" : "";
 }
-/* Erros de autenticação: genéricos onde a segurança pede (não revelar se o e-mail existe). */
+/* Erros de autenticação em linguagem simples, que já dizem o que fazer.
+   Nenhuma mensagem mostra código técnico; onde a segurança pede, a resposta
+   é genérica (não revelar se o e-mail existe). */
 function authError(e) {
   const code = (e && e.code) || "";
   switch (code) {
     case "auth/invalid-credential": case "auth/wrong-password": case "auth/user-not-found":
-      return "E-mail ou senha incorretos. Confira e tente de novo.";
+      return "E-mail ou senha não conferem. Confira e tente de novo.";
     case "auth/email-already-in-use":
-      return "Este e-mail já tem uma conta. Use a opção Entrar.";
+      return "Este e-mail já tem conta. Toque em 'Entrar'.";
     case "auth/weak-password":
-      return "Senha fraca: use pelo menos 6 caracteres.";
+      return "Senha curta: use 6 ou mais caracteres.";
     case "auth/invalid-email":
-      return "Este e-mail não parece válido. Confira e tente de novo.";
+      return "Este e-mail parece errado. Confira e tente de novo.";
     case "auth/too-many-requests":
-      return "Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.";
+      return "Muitas tentativas seguidas. Espere alguns minutos e tente de novo.";
     case "auth/popup-closed-by-user": case "auth/cancelled-popup-request":
-      return "A janela do Google foi fechada antes de concluir. Tente de novo.";
+      return "Você fechou a janela do Google antes de terminar. Tente de novo.";
     case "auth/network-request-failed":
-      return "Falha de conexão. Verifique sua internet e tente de novo.";
+      return "Sem conexão. Confira sua internet e tente de novo.";
     case "auth/requires-recent-login":
-      return "Por segurança, saia e entre de novo para concluir esta ação.";
+      return "Por segurança, saia e entre de novo pra concluir esta ação.";
     default:
-      return "Algo deu errado. Tente de novo em instantes.";
+      return "Algo deu errado. Tente de novo em alguns instantes.";
   }
 }
 
@@ -554,10 +562,10 @@ function isPremium() {
   return false;
 }
 function planLabel() {
-  if (!profile) return "Free";
+  if (!profile) return "Grátis";
   if (profile.plan === "premium" && isPremium()) return "Premium";
   if (profile.premiumSource === "trial" && isPremium()) return "Premium — mês grátis (" + daysLeft(profile.trialEndsAt) + " dias restantes)";
-  return "Free";
+  return "Grátis";
 }
 function hasPendingIntent() {
   if (!settings || !settings.lastIntentAt) return false;
@@ -651,7 +659,7 @@ auth.onAuthStateChanged(async (user) => {
     profile = await ensureProfile(user);
     loginEpoch = (profile && typeof profile.sessionEpoch === "number") ? profile.sessionEpoch : 0;
   } catch (e) {
-    showAuthMsg("Não foi possível preparar sua conta. Tente sair e entrar de novo.");
+    showAuthMsg("Algo deu errado ao abrir sua conta. Saia e entre de novo.");
     $("loadingView").classList.add("hidden"); $("authView").classList.remove("hidden");
     return;
   }
@@ -675,22 +683,22 @@ function startListeners(uid) {
       if (!epochKicked) { epochKicked = true; auth.signOut().catch(() => {}); }
       return;
     }
-    renderChrome(); renderDashboard(); renderPlans(); renderAccount();
+    renderChrome(); renderInicio(); renderPlans(); renderAccount();
   }));
   unsubs.push(base.collection("orders").orderBy("createdAt", "desc").onSnapshot((s) => {
-    data.orders = s.docs.map((d) => Object.assign({ id: d.id }, d.data())); renderOrders(); renderDashboard();
+    data.orders = s.docs.map((d) => Object.assign({ id: d.id }, d.data())); renderOrders(); renderInicio();
   }));
   unsubs.push(base.collection("filaments").orderBy("createdAt", "desc").onSnapshot((s) => {
-    data.filaments = s.docs.map((d) => Object.assign({ id: d.id }, d.data())); renderFilaments(); renderDashboard();
+    data.filaments = s.docs.map((d) => Object.assign({ id: d.id }, d.data())); renderFilaments(); renderInicio();
   }));
   unsubs.push(base.collection("clients").orderBy("createdAt", "desc").onSnapshot((s) => {
-    data.clients = s.docs.map((d) => Object.assign({ id: d.id }, d.data())); renderClients(); renderOrderClientOptions(); renderDashboard();
+    data.clients = s.docs.map((d) => Object.assign({ id: d.id }, d.data())); renderClients(); renderOrderClientOptions(); renderInicio();
   }));
   unsubs.push(base.collection("transactions").orderBy("createdAt", "desc").onSnapshot((s) => {
-    data.transactions = s.docs.map((d) => Object.assign({ id: d.id }, d.data())); renderFinance(); renderDashboard();
+    data.transactions = s.docs.map((d) => Object.assign({ id: d.id }, d.data())); renderFinance(); renderInicio();
   }));
   unsubs.push(base.collection("settings").doc("app").onSnapshot((s) => {
-    settings = s.exists ? s.data() : {}; fillCalc(false); renderPlans(); renderDashboard();
+    settings = s.exists ? s.data() : {}; fillCalc(false); renderPlans(); renderInicio();
   }));
 }
 function col(name) { return db.collection("users").doc(me.uid).collection(name); }
@@ -706,17 +714,17 @@ function go(view) {
   $("view-" + view).classList.remove("hidden");
   window.scrollTo({ top: 0 });
 }
-function renderAll() { renderChrome(); renderDashboard(); fillCalc(true); renderOrders(); renderFilaments(); renderClients(); renderFinance(); renderPlans(); renderAccount(); }
+function renderAll() { renderChrome(); renderInicio(); fillCalc(true); renderOrders(); renderFilaments(); renderClients(); renderFinance(); renderPlans(); renderAccount(); }
 function renderChrome() {
   const badge = $("planBadge");
-  badge.textContent = isPremium() ? "⭐ Premium" : "Free";
+  badge.textContent = isPremium() ? "⭐ Premium" : "Grátis";
   badge.className = "planBadge " + (isPremium() ? "premium" : "free");
 }
 </script>
 <script>
-/* ================= DASHBOARD ================= */
+/* ================= INÍCIO ================= */
 function activeOrders() { return data.orders.filter((o) => o.status !== "Entregue" && o.status !== "Cancelado"); }
-function renderDashboard() {
+function renderInicio() {
   if (!me) return;
   $("dashHello").textContent = "Olá, " + ((profile && profile.name) || "bem-vindo") + "! 👋";
   $("stOrdersActive").textContent = activeOrders().length;
@@ -735,18 +743,18 @@ function renderDashboard() {
   }).join("");
   let planHtml;
   if (isPremium() && profile.premiumSource === "trial" && profile.plan !== "premium") {
-    planHtml = "<strong>⭐ Premium — mês grátis ativo.</strong><br><span class='statLbl'>Restam " + daysLeft(profile.trialEndsAt) +
-      " dias (até " + fmtDate(profile.trialEndsAt) + "). Depois, você escolhe se continua no Mensal ou no Anual — sem cobrança automática.</span>";
+    planHtml = "<strong>⭐ Você está no mês grátis do Premium.</strong><br><span class='statLbl'>Restam " + daysLeft(profile.trialEndsAt) +
+      " dias (até " + fmtDate(profile.trialEndsAt) + "). É 1 mês de Premium grátis, sem cartão: depois, você escolhe se continua no Mensal ou no Anual.</span>";
   } else if (isPremium()) {
-    planHtml = "<strong>⭐ Premium ativo.</strong><br><span class='statLbl'>Pedidos, rolos e clientes ilimitados e Financeiro liberado.</span>";
+    planHtml = "<strong>⭐ Premium ativo.</strong><br><span class='statLbl'>Tudo ilimitado + Financeiro completo.</span>";
   } else {
-    planHtml = "<strong>Plano Free.</strong><br><span class='statLbl'>Até " + FREE_LIMITS.orders + " pedidos ativos, " + FREE_LIMITS.filaments +
+    planHtml = "<strong>Plano grátis.</strong><br><span class='statLbl'>Pra começar: calculadora completa + até " + FREE_LIMITS.orders + " pedidos, " + FREE_LIMITS.filaments +
       " rolos e " + FREE_LIMITS.clients + " clientes. O Financeiro é do Premium.</span>";
   }
   $("dashPlan").innerHTML = planHtml;
   let banner = "";
   if (hasPendingIntent() && !isPremium()) {
-    banner = '<div class="banner banner-wait">⏳ <strong>Assinatura aguardando a confirmação do pagamento.</strong> Assim que o Mercado Pago confirmar, seu Premium é liberado aqui automaticamente.</div>';
+    banner = '<div class="banner banner-wait">⏳ <strong>Estamos esperando o Mercado Pago confirmar seu pagamento.</strong> Assim que ele confirmar, seu Premium liga aqui sozinho.</div>';
   } else if (isPremium() && profile && profile.premiumSource === "trial" && profile.plan !== "premium") {
     banner = '<div class="banner banner-trial">🎁 <strong>Você está no mês grátis do Premium</strong> — restam ' + daysLeft(profile.trialEndsAt) + " dias. Aproveite tudo liberado, sem cartão.</div>";
   }
@@ -777,19 +785,24 @@ function renderCalc() {
   const v = calcValues();
   const r = calcularPreco(v);
   const margemOk = (v.comissao + v.lucro) < 100;
-  $("calcOut").innerHTML =
+  const frase = margemOk
+    ? '<div class="calcPhrase">Cobre pelo menos <strong>' + money(r.preco) + "</strong> por esta peça.</div>" +
+      '<div class="calcSupport">Seu custo é ' + money(r.custo) + " e sobram " + money(r.preco - r.custo) + " de lucro.</div>"
+    : '<div class="calcSupport"><span class="neg">A comissão + o lucro somam 100% ou mais — diminui um dos dois pra conta fechar.</span></div>';
+  $("calcOut").innerHTML = frase +
     '<div class="line"><span>Filamento</span><span>' + money(r.filamento) + "</span></div>" +
-    '<div class="line"><span>Energia</span><span>' + money(r.energia) + "</span></div>" +
-    '<div class="line"><span>Desgaste da máquina</span><span>' + money(r.desgaste) + "</span></div>" +
-    '<div class="line"><span>Reserva para falhas</span><span>' + money(r.falhas) + "</span></div>" +
+    '<div class="line"><span>Luz (energia)</span><span>' + money(r.energia) + "</span></div>" +
+    '<div class="line"><span>Desgaste da impressora</span><span>' + money(r.desgaste) + "</span></div>" +
+    '<div class="line"><span>Peças que dão errado</span><span>' + money(r.falhas) + "</span></div>" +
     '<div class="line"><span>Seu tempo</span><span>' + money(r.tempo) + "</span></div>" +
     '<div class="line"><span>Embalagem</span><span>' + money(v.embalagem) + "</span></div>" +
-    '<div class="line total"><span>Custo real</span><span>' + money(r.custo) + "</span></div>" +
-    '<div class="line"><span>Preço pra empatar (sem lucro)</span><span>' + money(r.empate) + "</span></div>" +
-    (margemOk
-      ? '<div class="line total"><span>Preço com seu lucro</span><span>' + money(r.preco) + "</span></div>"
-      : '<div class="line"><span class="neg">Comissão + lucro somam 100% ou mais — ajuste os percentuais.</span></div>');
+    '<div class="line total"><span>Seu custo total</span><span>' + money(r.custo) + "</span></div>" +
+    '<div class="line"><span>Preço mínimo pra não ter prejuízo</span><span>' + money(r.empate) + "</span></div>";
 }
+$("btnCalc").addEventListener("click", () => {
+  renderCalc();
+  $("calcOut").scrollIntoView({ behavior: "smooth", block: "nearest" });
+});
 function fillCalc(fromDefaults) {
   const src = Object.assign({}, CALC_DEFAULTS, (settings && settings.calc) || {});
   Object.keys(CALC_FIELDS).forEach((id) => {
@@ -848,16 +861,16 @@ $("orderForm").addEventListener("submit", async (ev) => {
       toast("Pedido atualizado.");
     } else {
       if (!isPremium() && payload.status !== "Entregue" && payload.status !== "Cancelado" && activeOrders().length >= FREE_LIMITS.orders) {
-        toast("Limite do plano Free: " + FREE_LIMITS.orders + " pedidos ativos. Assine o Premium para pedidos ilimitados."); return;
+        toast("Você chegou no limite do plano grátis: " + FREE_LIMITS.orders + " pedidos ao mesmo tempo. No Premium é ilimitado."); return;
       }
       payload.createdAt = serverNow();
       const ref = await col("orders").add(payload);
       if (payload.status === "Entregue") await addOrderRevenue(payload);
       void ref;
-      toast("Pedido criado.");
+      toast("Pedido salvo.");
     }
     resetOrderForm();
-  } catch (e) { toast("Não foi possível salvar o pedido. Tente de novo."); }
+  } catch (e) { toast("Não deu pra salvar o pedido. Tente de novo."); }
 });
 async function addOrderRevenue(order) {
   // A receita é registrada sempre (dado do usuário, na árvore dele);
@@ -873,21 +886,22 @@ async function addOrderRevenue(order) {
 function resetOrderForm() {
   editing.order = null; $("orderForm").reset(); $("o_status").value = "Orçamento";
   $("orderFormTitle").textContent = "Novo pedido"; $("orderCancelEdit").classList.add("hidden");
+  $("orderSubmit").textContent = "Salvar pedido";
 }
 $("orderCancelEdit").addEventListener("click", resetOrderForm);
 function renderOrders() {
   if (!me) return;
   const lim = $("ordersLimit");
   if (!isPremium()) {
-    lim.innerHTML = '<div class="banner banner-trial">Plano Free: <strong>' + activeOrders().length + " de " + FREE_LIMITS.orders + " pedidos ativos</strong> em uso.</div>";
+    lim.innerHTML = '<div class="banner banner-trial">Plano grátis: você está usando <strong>' + activeOrders().length + " de " + FREE_LIMITS.orders + " pedidos</strong> ao mesmo tempo.</div>";
   } else lim.innerHTML = "";
   const list = data.orders.filter((o) => orderFilter === "Todos" || o.status === orderFilter);
   const box = $("ordersList");
-  if (!list.length) { box.innerHTML = '<div class="empty">Nenhum pedido por aqui ainda. Crie o primeiro no formulário acima. 📦</div>'; return; }
+  if (!list.length) { box.innerHTML = '<div class="empty">Você ainda não tem nenhum pedido. Toque em "Novo pedido" pra criar o primeiro. 📦</div>'; return; }
   box.innerHTML = list.map((o) => {
     const opts = STATUSES.map((s) => '<option value="' + s + '"' + (s === o.status ? " selected" : "") + ">" + s + "</option>").join("");
     return '<div class="item"><div class="t">' + esc(o.title) + "</div>" +
-      '<div class="s">' + (o.clientName ? "Cliente: " + esc(o.clientName) + " • " : "") + (o.dueDate ? "Prazo: " + esc(o.dueDate) + " • " : "") + (o.notes ? esc(o.notes) : "") + "</div>" +
+      '<div class="s">' + (o.clientName ? "Cliente: " + esc(o.clientName) + " • " : "") + (o.dueDate ? "Entregar até: " + esc(o.dueDate) + " • " : "") + (o.notes ? esc(o.notes) : "") + "</div>" +
       '<div class="r"><span class="badge ' + STATUS_CLASS[o.status] + '">' + o.status + "</span>" +
       '<select class="statusSel" data-act="status" data-id="' + o.id + '">' + opts + "</select>" +
       '<button class="miniBtn" data-act="edit" data-id="' + o.id + '">Editar</button>' +
@@ -902,8 +916,8 @@ $("ordersList").addEventListener("change", async (ev) => {
   const novo = el.value;
   try {
     await col("orders").doc(o.id).update({ status: novo });
-    if (o.status !== "Entregue" && novo === "Entregue") { await addOrderRevenue(Object.assign({}, o, { status: novo })); toast("Pedido entregue! Receita lançada no Financeiro."); }
-  } catch (e) { toast("Não foi possível mudar o status."); }
+    if (o.status !== "Entregue" && novo === "Entregue") { await addOrderRevenue(Object.assign({}, o, { status: novo })); toast("Pedido entregue! O valor entrou no Financeiro. 🎉"); }
+  } catch (e) { toast("Não deu pra mudar a situação. Tente de novo."); }
 });
 $("ordersList").addEventListener("click", async (ev) => {
   const el = ev.target.closest("[data-act]"); if (!el) return;
@@ -914,10 +928,11 @@ $("ordersList").addEventListener("click", async (ev) => {
     $("o_price").value = o.price != null ? o.price : ""; $("o_status").value = o.status || "Orçamento";
     $("o_due").value = o.dueDate || ""; $("o_notes").value = o.notes || "";
     $("orderFormTitle").textContent = "Editar pedido"; $("orderCancelEdit").classList.remove("hidden");
+    $("orderSubmit").textContent = "Salvar alterações";
     window.scrollTo({ top: 0, behavior: "smooth" });
   } else if (el.dataset.act === "del") {
     if (confirm("Excluir o pedido \"" + o.title + "\"?")) {
-      try { await col("orders").doc(o.id).delete(); toast("Pedido excluído."); } catch (e) { toast("Não foi possível excluir."); }
+      try { await col("orders").doc(o.id).delete(); toast("Pedido excluído."); } catch (e) { toast("Não deu pra excluir. Tente de novo."); }
     }
   }
 });
@@ -932,32 +947,33 @@ $("filForm").addEventListener("submit", async (ev) => {
   };
   try {
     if (editing.filament) {
-      await col("filaments").doc(editing.filament).update(payload); toast("Rolo atualizado.");
+      await col("filaments").doc(editing.filament).update(payload); toast("Filamento atualizado.");
     } else {
       if (!isPremium() && data.filaments.length >= FREE_LIMITS.filaments) {
-        toast("Limite do plano Free: " + FREE_LIMITS.filaments + " rolos. Assine o Premium para estoque ilimitado."); return;
+        toast("Você chegou no limite do plano grátis: " + FREE_LIMITS.filaments + " rolos. No Premium é ilimitado."); return;
       }
       payload.createdAt = serverNow();
-      await col("filaments").add(payload); toast("Rolo adicionado.");
+      await col("filaments").add(payload); toast("Filamento adicionado.");
     }
     resetFilForm();
-  } catch (e) { toast("Não foi possível salvar o rolo."); }
+  } catch (e) { toast("Não deu pra salvar o filamento. Tente de novo."); }
 });
 function resetFilForm() {
   editing.filament = null; $("filForm").reset();
   $("filFormTitle").textContent = "Novo rolo"; $("filCancelEdit").classList.add("hidden");
+  $("filSubmit").textContent = "Adicionar filamento";
 }
 $("filCancelEdit").addEventListener("click", resetFilForm);
 function renderFilaments() {
   if (!me) return;
   $("filLimit").innerHTML = isPremium() ? "" :
-    '<div class="banner banner-trial">Plano Free: <strong>' + data.filaments.length + " de " + FREE_LIMITS.filaments + " rolos</strong> em uso.</div>";
+    '<div class="banner banner-trial">Plano grátis: você está usando <strong>' + data.filaments.length + " de " + FREE_LIMITS.filaments + " rolos</strong>.</div>";
   const box = $("filList");
-  if (!data.filaments.length) { box.innerHTML = '<div class="empty">Nenhum rolo cadastrado ainda. 🧵</div>'; return; }
+  if (!data.filaments.length) { box.innerHTML = '<div class="empty">Você ainda não cadastrou nenhum rolo. Toque em "Novo rolo" pra adicionar o primeiro. 🧵</div>'; return; }
   box.innerHTML = data.filaments.map((f) => {
     const pct = f.totalWeight > 0 ? Math.max(0, Math.min(100, Math.round((f.remainingWeight / f.totalWeight) * 100))) : 0;
     return '<div class="item"><div class="t">' + esc(f.brand) + " " + esc(f.material) + " — " + esc(f.color) + "</div>" +
-      '<div class="s">Restam ' + (Number(f.remainingWeight) || 0) + " g de " + (Number(f.totalWeight) || 0) + " g (" + pct + "%) • Custo: " + money(f.cost) + "</div>" +
+      '<div class="s">Restam ' + (Number(f.remainingWeight) || 0) + " g de " + (Number(f.totalWeight) || 0) + " g (" + pct + "%) • Você pagou " + money(f.cost) + "</div>" +
       '<div class="r"><button class="miniBtn" data-act="edit" data-id="' + f.id + '">Editar</button>' +
       '<button class="miniBtn red" data-act="del" data-id="' + f.id + '">Excluir</button></div></div>';
   }).join("");
@@ -971,10 +987,11 @@ $("filList").addEventListener("click", async (ev) => {
     $("f_cost").value = f.cost != null ? f.cost : ""; $("f_total").value = f.totalWeight != null ? f.totalWeight : "";
     $("f_remaining").value = f.remainingWeight != null ? f.remainingWeight : "";
     $("filFormTitle").textContent = "Editar rolo"; $("filCancelEdit").classList.remove("hidden");
+    $("filSubmit").textContent = "Salvar alterações";
     window.scrollTo({ top: 0, behavior: "smooth" });
   } else if (el.dataset.act === "del") {
     if (confirm("Excluir o rolo " + f.brand + " " + f.material + " " + f.color + "?")) {
-      try { await col("filaments").doc(f.id).delete(); toast("Rolo excluído."); } catch (e) { toast("Não foi possível excluir."); }
+      try { await col("filaments").doc(f.id).delete(); toast("Filamento excluído."); } catch (e) { toast("Não deu pra excluir. Tente de novo."); }
     }
   }
 });
@@ -988,25 +1005,26 @@ $("cliForm").addEventListener("submit", async (ev) => {
       await col("clients").doc(editing.client).update(payload); toast("Cliente atualizado.");
     } else {
       if (!isPremium() && data.clients.length >= FREE_LIMITS.clients) {
-        toast("Limite do plano Free: " + FREE_LIMITS.clients + " clientes. Assine o Premium para clientes ilimitados."); return;
+        toast("Você chegou no limite do plano grátis: " + FREE_LIMITS.clients + " clientes. No Premium é ilimitado."); return;
       }
       payload.createdAt = serverNow();
       await col("clients").add(payload); toast("Cliente cadastrado.");
     }
     resetCliForm();
-  } catch (e) { toast("Não foi possível salvar o cliente."); }
+  } catch (e) { toast("Não deu pra salvar o cliente. Tente de novo."); }
 });
 function resetCliForm() {
   editing.client = null; $("cliForm").reset();
   $("cliFormTitle").textContent = "Novo cliente"; $("cliCancelEdit").classList.add("hidden");
+  $("cliSubmit").textContent = "Cadastrar cliente";
 }
 $("cliCancelEdit").addEventListener("click", resetCliForm);
 function renderClients() {
   if (!me) return;
   $("cliLimit").innerHTML = isPremium() ? "" :
-    '<div class="banner banner-trial">Plano Free: <strong>' + data.clients.length + " de " + FREE_LIMITS.clients + " clientes</strong> em uso.</div>";
+    '<div class="banner banner-trial">Plano grátis: você está usando <strong>' + data.clients.length + " de " + FREE_LIMITS.clients + " clientes</strong>.</div>";
   const box = $("cliList");
-  if (!data.clients.length) { box.innerHTML = '<div class="empty">Nenhum cliente cadastrado ainda. 👥</div>'; return; }
+  if (!data.clients.length) { box.innerHTML = '<div class="empty">Você ainda não tem nenhum cliente. Toque em "Novo cliente" pra cadastrar o primeiro. 👥</div>'; return; }
   box.innerHTML = data.clients.map((c) => {
     const n = data.orders.filter((o) => o.clientId === c.id).length;
     return '<div class="item"><div class="t">' + esc(c.name) + "</div>" +
@@ -1022,10 +1040,11 @@ $("cliList").addEventListener("click", async (ev) => {
     editing.client = c.id;
     $("cl_name").value = c.name || ""; $("cl_contact").value = c.contact || ""; $("cl_notes").value = c.notes || "";
     $("cliFormTitle").textContent = "Editar cliente"; $("cliCancelEdit").classList.remove("hidden");
+    $("cliSubmit").textContent = "Salvar alterações";
     window.scrollTo({ top: 0, behavior: "smooth" });
   } else if (el.dataset.act === "del") {
-    if (confirm("Excluir o cliente " + c.name + "? Os pedidos dele ficam sem cliente vinculado.")) {
-      try { await col("clients").doc(c.id).delete(); toast("Cliente excluído."); } catch (e) { toast("Não foi possível excluir."); }
+    if (confirm("Excluir o cliente " + c.name + "? Os pedidos dele continuam, mas sem o nome do cliente.")) {
+      try { await col("clients").doc(c.id).delete(); toast("Cliente excluído."); } catch (e) { toast("Não deu pra excluir. Tente de novo."); }
     }
   }
 });
@@ -1041,17 +1060,18 @@ $("txForm").addEventListener("submit", async (ev) => {
   };
   try {
     if (editing.transaction) {
-      await col("transactions").doc(editing.transaction).update(payload); toast("Lançamento atualizado.");
+      await col("transactions").doc(editing.transaction).update(payload); toast("Registro atualizado.");
     } else {
       payload.createdAt = serverNow();
-      await col("transactions").add(payload); toast("Lançamento salvo.");
+      await col("transactions").add(payload); toast("Anotado! ✅");
     }
     resetTxForm();
-  } catch (e) { toast("Não foi possível salvar o lançamento."); }
+  } catch (e) { toast("Não deu pra salvar. Tente de novo."); }
 });
 function resetTxForm() {
   editing.transaction = null; $("txForm").reset(); $("t_date").value = new Date().toISOString().slice(0, 10);
-  $("txFormTitle").textContent = "Novo lançamento"; $("txCancelEdit").classList.add("hidden");
+  $("txFormTitle").textContent = "Anotar receita ou despesa"; $("txCancelEdit").classList.add("hidden");
+  $("txSubmit").textContent = "Lançar receita/despesa";
 }
 $("txCancelEdit").addEventListener("click", resetTxForm);
 function renderFinance() {
@@ -1064,7 +1084,7 @@ function renderFinance() {
   const des = data.transactions.filter((t) => t.type === "despesa").reduce((a, t) => a + (Number(t.amount) || 0), 0);
   $("finIn").textContent = money(rec); $("finOut").textContent = money(des); $("finBal").textContent = money(rec - des);
   const box = $("txList");
-  if (!data.transactions.length) { box.innerHTML = '<div class="empty">Nenhum lançamento ainda. 💰</div>'; return; }
+  if (!data.transactions.length) { box.innerHTML = '<div class="empty">Você ainda não anotou nenhum dinheiro aqui. Vendeu ou gastou? Anota no formulário acima. 💰</div>'; return; }
   box.innerHTML = data.transactions.map((t) =>
     '<div class="item"><div class="t">' + esc(t.description) + "</div>" +
     '<div class="s">' + (t.type === "receita" ? "Receita" : "Despesa") + (t.category ? " • " + esc(t.category) : "") + (t.date ? " • " + esc(t.date) : "") + "</div>" +
@@ -1080,11 +1100,12 @@ $("txList").addEventListener("click", async (ev) => {
     editing.transaction = t.id;
     $("t_type").value = t.type || "receita"; $("t_amount").value = t.amount != null ? t.amount : "";
     $("t_desc").value = t.description || ""; $("t_cat").value = t.category || ""; $("t_date").value = t.date || "";
-    $("txFormTitle").textContent = "Editar lançamento"; $("txCancelEdit").classList.remove("hidden");
+    $("txFormTitle").textContent = "Editar registro"; $("txCancelEdit").classList.remove("hidden");
+    $("txSubmit").textContent = "Salvar alterações";
     window.scrollTo({ top: 0, behavior: "smooth" });
   } else if (el.dataset.act === "del") {
-    if (confirm("Excluir este lançamento?")) {
-      try { await col("transactions").doc(t.id).delete(); toast("Lançamento excluído."); } catch (e) { toast("Não foi possível excluir."); }
+    if (confirm("Excluir este registro?")) {
+      try { await col("transactions").doc(t.id).delete(); toast("Registro excluído."); } catch (e) { toast("Não deu pra excluir. Tente de novo."); }
     }
   }
 });
@@ -1094,17 +1115,17 @@ function renderPlans() {
   if (!me || !profile) return;
   let cur;
   if (isPremium() && profile.plan === "premium") {
-    cur = "<strong>⭐ Seu plano: Premium ativo.</strong><br><span class='statLbl'>Assinatura via Mercado Pago. Aproveite tudo ilimitado.</span>";
+    cur = "<strong>⭐ Seu plano: Premium ativo.</strong><br><span class='statLbl'>Assinatura pelo Mercado Pago. Tudo ilimitado + Financeiro completo.</span>";
   } else if (isPremium() && profile.premiumSource === "trial") {
-    cur = "<strong>🎁 Seu plano: Premium — mês grátis.</strong><br><span class='statLbl'>Restam " + daysLeft(profile.trialEndsAt) +
-      " dias (até " + fmtDate(profile.trialEndsAt) + "). Sem cartão e sem cobrança automática: ao fim do teste, você escolhe se assina.</span>";
+    cur = "<strong>🎁 Seu plano: Premium — 1 mês grátis, sem cartão.</strong><br><span class='statLbl'>Restam " + daysLeft(profile.trialEndsAt) +
+      " dias (até " + fmtDate(profile.trialEndsAt) + "). Não tem cobrança automática: quando o mês acabar, você escolhe se continua.</span>";
   } else {
-    cur = "<strong>Seu plano: Free.</strong><br><span class='statLbl'>Calculadora completa, até " + FREE_LIMITS.orders + " pedidos ativos, " +
-      FREE_LIMITS.filaments + " rolos e " + FREE_LIMITS.clients + " clientes. Assine para liberar tudo e o Financeiro.</span>";
+    cur = "<strong>Seu plano: grátis (Free).</strong><br><span class='statLbl'>Pra começar: calculadora completa + até " + FREE_LIMITS.orders + " pedidos, " +
+      FREE_LIMITS.filaments + " rolos e " + FREE_LIMITS.clients + " clientes. Assine o Premium pra liberar tudo e o Financeiro.</span>";
   }
   $("planCurrent").innerHTML = cur;
   $("planBanner").innerHTML = (hasPendingIntent() && !isPremium())
-    ? '<div class="banner banner-wait">⏳ <strong>Assinatura aguardando a confirmação do pagamento.</strong> Pagou no Mercado Pago? A liberação é automática, em alguns minutos.</div>'
+    ? '<div class="banner banner-wait">⏳ <strong>Estamos esperando o Mercado Pago confirmar seu pagamento.</strong> Pagou? Em alguns minutos seu Premium liga aqui sozinho.</div>'
     : "";
 }
 document.querySelectorAll("[data-buy]").forEach((b) => {
@@ -1131,7 +1152,7 @@ function renderAccount() {
   if (document.activeElement !== $("newName")) $("newName").value = profile.name || "";
   $("accEmail").textContent = profile.email || me.email || "—";
   const providers = (me.providerData || []).map((p) => p.providerId);
-  $("accProvider").textContent = providers.indexOf("google.com") >= 0 ? "Google"
+  $("accProvider").textContent = providers.indexOf("google.com") >= 0 ? "Botão do Google"
     : (providers.indexOf("password") >= 0 ? "E-mail e senha" : "—");
   $("accCreated").textContent = fmtDate(profile.createdAt);
 
@@ -1141,23 +1162,23 @@ function renderAccount() {
   let html = "";
   if (paid) {
     html = '<div class="kv"><span class="k">Plano</span><span>⭐ Premium ativo</span></div>'
-      + '<div class="kv"><span class="k">Origem</span><span>Mercado Pago</span></div>'
-      + '<p class="statLbl" style="margin-top:.55rem">A cobrança é recorrente no Mercado Pago'
+      + '<div class="kv"><span class="k">De onde veio</span><span>Mercado Pago</span></div>'
+      + '<p class="statLbl" style="margin-top:.55rem">A cobrança é automática no Mercado Pago'
       + (profile.premiumUntil
           ? " — o período atual está pago até " + fmtDate(profile.premiumUntil) + "."
-          : " — sem data de corte aqui no app: seu Premium fica ativo enquanto a assinatura estiver em dia no Mercado Pago.")
+          : " — seu Premium fica ativo enquanto a assinatura estiver em dia lá no Mercado Pago.")
       + "</p>";
   } else if (trial) {
     html = '<div class="kv"><span class="k">Plano</span><span>⭐ Premium — mês grátis</span></div>'
-      + '<div class="kv"><span class="k">Origem</span><span>Mês grátis</span></div>'
+      + '<div class="kv"><span class="k">De onde veio</span><span>Mês grátis</span></div>'
       + '<div class="kv"><span class="k">Dias restantes</span><span>' + daysLeft(profile.trialEndsAt) + " (termina em " + fmtDate(profile.trialEndsAt) + ")</span></div>"
-      + '<p class="statLbl" style="margin-top:.55rem">Sem cartão e sem cobrança automática: quando o mês grátis terminar, você escolhe se assina.</p>';
+      + '<p class="statLbl" style="margin-top:.55rem">1 mês de Premium grátis, sem cartão: quando terminar, você escolhe se assina. Nada é cobrado sozinho.</p>';
   } else {
-    html = '<div class="kv"><span class="k">Plano</span><span>Free</span></div>'
+    html = '<div class="kv"><span class="k">Plano</span><span>Grátis (Free)</span></div>'
       + (profile.premiumSource === "trial"
-          ? '<div class="kv"><span class="k">Mês grátis</span><span>Encerrado em ' + fmtDate(profile.trialEndsAt) + "</span></div>"
+          ? '<div class="kv"><span class="k">Mês grátis</span><span>Terminou em ' + fmtDate(profile.trialEndsAt) + "</span></div>"
           : "")
-      + '<p class="statLbl" style="margin-top:.55rem">Você está no plano Free. Assine para liberar tudo, sem limites.</p>';
+      + '<p class="statLbl" style="margin-top:.55rem">Você está no plano grátis. Assine o Premium pra liberar tudo, sem limites.</p>';
   }
   $("subStatus").innerHTML = html;
   $("btnMpManage").disabled = !paid;
@@ -1176,8 +1197,8 @@ $("nameForm").addEventListener("submit", async (ev) => {
   try {
     await db.collection("users").doc(me.uid).update({ name: name });
     try { await me.updateProfile({ displayName: name }); } catch (e) {}
-    toast("Nome atualizado.");
-  } catch (e) { toast("Não foi possível salvar o nome."); }
+    toast("Nome salvo.");
+  } catch (e) { toast("Não deu pra salvar o nome. Tente de novo."); }
 });
 $("passForm").addEventListener("submit", async (ev) => {
   ev.preventDefault(); if (!me) return;
@@ -1201,7 +1222,7 @@ $("btnSignOutAll").addEventListener("click", async () => {
     epochKicked = true; // o aviso "Você saiu de todos os aparelhos" aparece na tela de acesso
     await db.collection("users").doc(me.uid).update({ sessionEpoch: cur + 1 });
     await auth.signOut();
-  } catch (e) { epochKicked = false; toast("Não foi possível sair de todos os aparelhos. Tente de novo."); }
+  } catch (e) { epochKicked = false; toast("Não deu pra sair de todos os aparelhos. Tente de novo."); }
 });
 
 /* ---------- Excluir a própria conta ---------- */
@@ -1240,8 +1261,8 @@ $("delConfirm").addEventListener("click", async () => {
       accountDeleted = false;
       $("delModal").classList.add("hidden");
       toast(e && e.code === "auth/requires-recent-login"
-        ? "Seus dados foram apagados. Por segurança, saia, entre de novo e repita a exclusão para remover o acesso."
-        : "Seus dados foram apagados, mas o acesso não foi removido. Saia e tente de novo.");
+        ? "Suas coisas foram apagadas. Por segurança, saia, entre de novo e repita a exclusão pra apagar o acesso também."
+        : "Suas coisas foram apagadas, mas o acesso não foi removido. Saia e tente de novo.");
       await auth.signOut().catch(() => {});
       return;
     }
@@ -1249,7 +1270,7 @@ $("delConfirm").addEventListener("click", async () => {
     // O onAuthStateChanged (sem usuário) mostra "Conta excluída" na tela de acesso.
   } catch (e) {
     $("delConfirm").disabled = false;
-    toast("Não foi possível excluir a conta. Tente de novo.");
+    toast("Não deu pra excluir a conta. Tente de novo.");
   }
 });
 </script>
