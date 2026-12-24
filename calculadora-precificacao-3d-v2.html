@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora de precificação — impressão 3D · @3dcarriel</title>
+<style>
+  :root{
+    --bg:#0d1117; --card:#161b22; --card2:#1c2330; --line:#2b3444;
+    --txt:#f0f3f6; --mut:#9aa7b4; --acc:#ffb020; --grn:#3fb950; --red:#ff7b72;
+    --rad:16px;
+  }
+  *{box-sizing:border-box}
+  body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:
+    radial-gradient(1200px 600px at 50% -10%,#1d2a3d 0%,var(--bg) 55%);color:var(--txt)}
+  main{max-width:560px;margin:0 auto;padding:28px 16px 48px}
+  .brand{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:.85rem;
+    letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+  .brand .dot{width:9px;height:9px;border-radius:50%;background:var(--acc);
+    box-shadow:0 0 12px var(--acc)}
+  h1{font-size:1.7rem;line-height:1.2;margin:14px 0 8px}
+  h1 em{font-style:normal;color:var(--acc)}
+  .sub{color:var(--mut);font-size:.95rem;line-height:1.5;margin:0 0 22px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);
+    padding:18px 16px 6px;margin-bottom:16px}
+  h2{font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);
+    margin:0 0 6px;font-weight:700}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .grid>*{min-width:0}
+  label b{overflow-wrap:break-word}
+  @media (max-width:430px){.grid{grid-template-columns:1fr}}
+  label{display:block;margin:10px 0 12px;font-size:.9rem;color:var(--mut)}
+  label b{display:block;color:var(--txt);font-weight:600;margin-bottom:5px;font-size:.95rem}
+  .field{display:flex;align-items:center;background:var(--card2);border:1px solid var(--line);
+    border-radius:10px;overflow:hidden}
+  .field:focus-within{border-color:var(--acc)}
+  input{flex:1;min-width:0;padding:11px 12px;font-size:1.05rem;border:0;background:transparent;
+    color:var(--txt);outline:none}
+  .unit{padding:0 12px;color:var(--mut);font-size:.85rem;white-space:nowrap}
+  .resultado{position:sticky;bottom:12px;background:linear-gradient(180deg,#1a2b1e,#14231a);
+    border:1px solid #2c4a34;border-radius:var(--rad);padding:18px;box-shadow:0 12px 32px rgba(0,0,0,.5)}
+  .resultado p{margin:7px 0;display:flex;justify-content:space-between;font-size:.95rem}
+  .resultado .total{border-top:1px dashed #2c4a34;margin-top:12px;padding-top:12px;
+    font-weight:700;font-size:1.05rem}
+  .destaque{margin-top:10px;background:#0f1a12;border:1px solid #2c4a34;border-radius:12px;
+    padding:14px;display:flex;justify-content:space-between;align-items:center}
+  .destaque span{font-size:.9rem;color:var(--mut)}
+  .destaque strong{font-size:1.55rem;color:var(--grn)}
+  .alerta{color:var(--red);font-size:.9rem;min-height:1.1em}
+  footer{color:var(--mut);font-size:.82rem;line-height:1.55;margin-top:18px;text-align:center}
+  footer b{color:var(--txt)}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><span class="dot"></span> 3DCarriel · Conta de verdade</div>
+  <h1>Quanto custa <em>de verdade</em> a sua peça?</h1>
+  <p class="sub">Troque os valores de exemplo pelos seus. É a mesma conta do vídeo
+  "Conta de verdade #1": filamento + energia + desgaste + falhas + seu tempo + embalagem —
+  e só então comissão, taxa e lucro.</p>
+
+  <section>
+    <h2>🖨️ A impressão</h2>
+    <div class="grid">
+      <label><b>Peso da peça</b><span class="field"><input id="peso" type="number" value="80" min="0" step="any"><span class="unit">g</span></span></label>
+      <label><b>Preço do filamento</b><span class="field"><input id="filamentoKg" type="number" value="100" min="0" step="any"><span class="unit">R$/kg</span></span></label>
+      <label><b>Tempo de impressão</b><span class="field"><input id="horas" type="number" value="5" min="0" step="any"><span class="unit">h</span></span></label>
+      <label><b>Consumo da impressora</b><span class="field"><input id="kw" type="number" value="0.12" min="0" step="any"><span class="unit">kW</span></span></label>
+      <label><b>Preço da energia</b><span class="field"><input id="kwh" type="number" value="1" min="0" step="any"><span class="unit">R$/kWh</span></span></label>
+      <label><b>Reserva de desgaste</b><span class="field"><input id="desgasteH" type="number" value="0.5" min="0" step="any"><span class="unit">R$/h</span></span></label>
+    </div>
+  </section>
+
+  <section>
+    <h2>🙋 O seu trabalho</h2>
+    <div class="grid">
+      <label><b>Reserva para falhas</b><span class="field"><input id="falhasPct" type="number" value="10" min="0" step="any"><span class="unit">%</span></span></label>
+      <label><b>Seu tempo (acabamento/embalagem)</b><span class="field"><input id="minutos" type="number" value="20" min="0" step="any"><span class="unit">min</span></span></label>
+      <label><b>Quanto vale sua hora</b><span class="field"><input id="horaValor" type="number" value="30" min="0" step="any"><span class="unit">R$/h</span></span></label>
+      <label><b>Embalagem</b><span class="field"><input id="embalagem" type="number" value="2" min="0" step="any"><span class="unit">R$</span></span></label>
+    </div>
+  </section>
+
+  <section>
+    <h2>🛒 A venda</h2>
+    <div class="grid">
+      <label><b>Comissão do marketplace</b><span class="field"><input id="comissaoPct" type="number" value="15" min="0" step="any"><span class="unit">%</span></span></label>
+      <label><b>Taxa fixa por venda</b><span class="field"><input id="taxaFixa" type="number" value="4" min="0" step="any"><span class="unit">R$</span></span></label>
+      <label><b>Lucro sobre o preço</b><span class="field"><input id="lucroPct" type="number" value="25" min="0" step="any"><span class="unit">%</span></span></label>
+    </div>
+  </section>
+
+  <div class="resultado">
+    <p><span>🧵 Filamento</span><strong id="rFilamento"></strong></p>
+    <p><span>⚡ Energia</span><strong id="rEnergia"></strong></p>
+    <p><span>🔧 Desgaste</span><strong id="rDesgaste"></strong></p>
+    <p><span>💥 Falhas</span><strong id="rFalhas"></strong></p>
+    <p><span>⏱️ Seu tempo</span><strong id="rTempo"></strong></p>
+    <p><span>📦 Embalagem</span><strong id="rEmbalagem"></strong></p>
+    <p class="total"><span>Custo real</span><span id="rCusto"></span></p>
+    <p><span>Preço pra empatar (sem lucro)</span><strong id="rEmpate"></strong></p>
+    <div class="destaque"><span>💰 Preço com seu lucro</span><strong id="rPreco"></strong></div>
+    <p class="alerta" id="alerta"></p>
+  </div>
+
+  <footer>Fórmula: preço = (custo real + taxa fixa) ÷ (1 − comissão − lucro).<br>
+  Taxas variam por marketplace e categoria — confira as suas.<br>
+  Feito por <b>@3dcarriel</b> · série Conta de verdade</footer>
+</main>
+<script>
+  const ids = ["peso","filamentoKg","horas","kw","kwh","desgasteH","falhasPct",
+               "minutos","horaValor","embalagem","comissaoPct","taxaFixa","lucroPct"];
+  const brl = v => v.toLocaleString("pt-BR", {style:"currency", currency:"BRL"});
+  function calc() {
+    const v = {}; ids.forEach(id => v[id] = parseFloat(document.getElementById(id).value) || 0);
+    const filamento = v.peso / 1000 * v.filamentoKg;
+    const energia = v.kw * v.horas * v.kwh;
+    const desgaste = v.desgasteH * v.horas;
+    const falhas = (filamento + energia + desgaste) * v.falhasPct / 100;
+    const tempo = v.minutos / 60 * v.horaValor;
+    const custo = filamento + energia + desgaste + falhas + tempo + v.embalagem;
+    const comissao = v.comissaoPct / 100, lucro = v.lucroPct / 100;
+    const denomEmpate = 1 - comissao, denomPreco = 1 - comissao - lucro;
+    document.getElementById("rFilamento").textContent = brl(filamento);
+    document.getElementById("rEnergia").textContent = brl(energia);
+    document.getElementById("rDesgaste").textContent = brl(desgaste);
+    document.getElementById("rFalhas").textContent = brl(falhas);
+    document.getElementById("rTempo").textContent = brl(tempo);
+    document.getElementById("rEmbalagem").textContent = brl(v.embalagem);
+    document.getElementById("rCusto").textContent = brl(custo);
+    document.getElementById("rEmpate").textContent =
+      denomEmpate > 0 ? brl((custo + v.taxaFixa) / denomEmpate) : "—";
+    document.getElementById("rPreco").textContent =
+      denomPreco > 0 ? brl((custo + v.taxaFixa) / denomPreco) : "—";
+    document.getElementById("alerta").textContent =
+      denomPreco <= 0 ? "Comissão + lucro somam 100% ou mais: nenhum preço fecha essa conta. Reduza um dos dois." : "";
+  }
+  ids.forEach(id => document.getElementById(id).addEventListener("input", calc));
+  calc();
+</script>
+</body>
+</html>
