@@ -177,7 +177,8 @@
       <div class="field"><label for="regName">Seu nome</label><input id="regName" type="text" required autocomplete="name" placeholder="Como podemos te chamar?"></div>
       <div class="field"><label for="regEmail">E-mail</label><input id="regEmail" type="email" required autocomplete="email" placeholder="voce@email.com"></div>
       <div class="field"><label for="regPass">Senha (mínimo 6 caracteres)</label><input id="regPass" type="password" required minlength="6" autocomplete="new-password" placeholder="Crie uma senha"></div>
-      <button class="btn btn-orange" type="submit">Criar conta e começar o mês grátis</button>
+      <button class="btn btn-orange" type="submit">Criar conta</button>
+      <p class="statLbl" style="margin-top:.6rem">O mês grátis do Premium começa quando você confirmar o e-mail. Com o Google, começa na hora.</p>
     </form>
 
     <p class="authSwitch" id="switchToRegister">Ainda não tem conta? <button type="button" id="linkRegister">Criar conta grátis</button></p>
@@ -467,6 +468,11 @@
   <div class="modalBox">
     <h3 style="color:var(--red); margin-bottom:.6rem">Excluir minha conta</h3>
     <p class="statLbl" style="margin-bottom:.9rem">Isso apaga <strong>todos os seus dados</strong> (pedidos, estoque, clientes e financeiro) e a sua conta de acesso. <strong>Não tem como desfazer.</strong></p>
+    <div id="delSubBox" class="hidden" style="margin-bottom:.9rem">
+      <p class="statLbl" style="margin-bottom:.6rem"><strong>Você tem uma assinatura paga no Mercado Pago.</strong> Excluir a conta aqui <strong>não cancela</strong> a cobrança: cancele primeiro lá, senão o Mercado Pago continua cobrando.</p>
+      <button class="btn btn-ghost btn-small" id="delOpenMp" type="button">Abrir minhas assinaturas no Mercado Pago</button>
+      <label style="display:flex; gap:.5rem; align-items:flex-start; margin-top:.7rem; color:var(--txt)"><input id="delMpDone" type="checkbox" style="width:auto; margin-top:.2rem"> Já cancelei minha assinatura no Mercado Pago</label>
+    </div>
     <div class="field"><label>Digite EXCLUIR para confirmar</label><input id="delInput" autocomplete="off" placeholder="EXCLUIR"></div>
     <div class="rowBtns">
       <button class="btn btn-danger btn-small" id="delConfirm" type="button" disabled>Excluir definitivamente</button>
@@ -480,6 +486,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -494,6 +501,13 @@ const firebaseConfig = {
   appId: "1:757326211099:web:d76f91e1e2e4686b1170be"
 };
 firebase.initializeApp(firebaseConfig);
+/* App Check: prova para o Firebase que o pedido veio do seu site, e não de um
+   programa qualquer. Cole aqui a "chave do site" do reCAPTCHA v3 (ela é pública,
+   pode ficar no código). Enquanto estiver vazia, nada muda. */
+const APP_CHECK_SITE_KEY = "";
+if (APP_CHECK_SITE_KEY) {
+  try { firebase.appCheck().activate(APP_CHECK_SITE_KEY, true); } catch (e) { /* segue sem App Check */ }
+}
 const auth = firebase.auth();
 const db = firebase.firestore();
 const TS = firebase.firestore.Timestamp;
@@ -600,6 +614,10 @@ function hasPendingIntent() {
    que ninguém consegue apagar nem alterar (regras do Firestore). O perfil com
    teste só é aceito se for criado junto com essa marca, no mesmo lote.
    Se o e-mail já usou o teste, a conta nasce no plano Grátis. */
+function trialEnd() { return TS.fromDate(new Date(Date.now() + 30 * 86400000)); }
+function emailKeyOf(user) { return ((user && user.email) || "").trim().toLowerCase(); }
+/* Grava, no mesmo lote, a marca "este e-mail já usou o mês grátis" e o teste.
+   As regras só aceitam se o e-mail estiver confirmado e a marca ainda não existir. */
 async function createProfile(user, name) {
   const ref = db.collection("users").doc(user.uid);
   const base = {
@@ -609,21 +627,63 @@ async function createProfile(user, name) {
     premiumUntil: null,
     createdAt: serverNow()
   };
-  const key = (user.email || "").trim().toLowerCase();
-  if (key) {
+  const key = emailKeyOf(user);
+  if (key && user.emailVerified) {
     try {
-      const end = new Date(Date.now() + 30 * 86400000);
       const batch = db.batch();
       batch.set(db.collection("trialEmails").doc(key), { uid: user.uid, createdAt: serverNow() });
-      batch.set(ref, Object.assign({}, base, { premiumSource: "trial", trialStartedAt: serverNow(), trialEndsAt: TS.fromDate(end) }));
+      batch.set(ref, Object.assign({}, base, { premiumSource: "trial", trialStartedAt: serverNow(), trialEndsAt: trialEnd() }));
       await batch.commit();
       return;
     } catch (e) {
       if (!(e && e.code === "permission-denied")) throw e;
       // permission-denied aqui = este e-mail já usou o mês grátis.
     }
+  } else if (key) {
+    // E-mail ainda não confirmado (cadastro com senha): o mês grátis fica
+    // esperando a confirmação. O resto do sistema já funciona no plano Grátis.
+    await ref.set(Object.assign({}, base, { premiumSource: "pending", trialStartedAt: null, trialEndsAt: null }));
+    return;
   }
   await ref.set(Object.assign({}, base, { premiumSource: "none", trialStartedAt: null, trialEndsAt: null }));
+}
+/* Endereço para onde o link de confirmação devolve a pessoa. */
+function verifySettings() { return { url: location.origin + location.pathname }; }
+async function sendVerification(user) {
+  try { await user.sendEmailVerification(verifySettings()); }
+  catch (e) {
+    if (e && e.code === "auth/unauthorized-continue-uri") { await user.sendEmailVerification(); }
+    else throw e;
+  }
+}
+/* Depois de confirmar o e-mail: libera o mês grátis (uma vez por e-mail). */
+let trialTrying = false;
+async function tryStartTrial(silent) {
+  if (!me || !profile || profile.premiumSource !== "pending" || trialTrying) return;
+  trialTrying = true;
+  try {
+    await me.reload();
+    if (!auth.currentUser || !auth.currentUser.emailVerified) {
+      if (!silent) toast("Seu e-mail ainda não aparece confirmado. Abra o link que mandamos e toque aqui de novo.");
+      return;
+    }
+    await auth.currentUser.getIdToken(true); // atualiza o login com o "e-mail confirmado"
+    const ref = db.collection("users").doc(me.uid);
+    try {
+      const batch = db.batch();
+      batch.set(db.collection("trialEmails").doc(emailKeyOf(me)), { uid: me.uid, createdAt: serverNow() });
+      batch.update(ref, { premiumSource: "trial", trialStartedAt: serverNow(), trialEndsAt: trialEnd() });
+      await batch.commit();
+      toast("E-mail confirmado! Seu mês grátis do Premium começou. 🎁");
+    } catch (e) {
+      if (e && e.code === "permission-denied") {
+        await ref.update({ premiumSource: "none" });
+        toast("Este e-mail já usou o mês grátis. Você continua no plano Grátis.");
+      } else if (!silent) toast("Não deu pra liberar agora. Tente de novo em instantes.");
+    }
+  } catch (e) {
+    if (!silent) toast("Não deu pra conferir agora. Tente de novo em instantes.");
+  } finally { trialTrying = false; }
 }
 async function ensureProfile(user, name) {
   const ref = db.collection("users").doc(user.uid);
@@ -656,6 +716,7 @@ $("registerForm").addEventListener("submit", async (ev) => {
   try {
     const cred = await auth.createUserWithEmailAndPassword($("regEmail").value.trim(), $("regPass").value);
     if (name) { try { await cred.user.updateProfile({ displayName: name }); } catch (e) { /* nome também vai no perfil */ } }
+    try { await sendVerification(cred.user); } catch (e) { /* dá pra reenviar depois pela tela inicial */ }
     // O perfil (com o nome certo) é criado no onAuthStateChanged via ensureProfile.
   } catch (e) { pendingName = null; showAuthMsg(authError(e)); }
 });
@@ -705,6 +766,7 @@ auth.onAuthStateChanged(async (user) => {
   renderAll();
   handleMpReturn();
   handleWantedPlan();
+  tryStartTrial(true);
 });
 
 /* ---------- Dados em tempo real ---------- */
@@ -797,8 +859,20 @@ function renderInicio() {
   } else if (isPremium() && profile && profile.premiumSource === "trial" && profile.plan !== "premium") {
     banner = '<div class="banner banner-trial">🎁 <strong>Você está no mês grátis do Premium</strong> — restam ' + daysLeft(profile.trialEndsAt) + " dias. Aproveite tudo liberado, sem cartão.</div>";
   }
+  if (profile && profile.premiumSource === "pending") {
+    banner = '<div class="banner banner-trial">📧 <strong>Confirme seu e-mail pra liberar o mês grátis do Premium.</strong> Mandamos um link para ' + esc(profile.email || "") +
+      '. Olhe também no spam.<div class="rowBtns" style="margin-top:.6rem"><button class="btn btn-orange btn-small" type="button" data-verify="done">Já confirmei</button>' +
+      '<button class="btn btn-ghost btn-small" type="button" data-verify="resend">Mandar o link de novo</button></div></div>';
+  }
   $("dashBanner").innerHTML = banner;
 }
+
+$("dashBanner").addEventListener("click", async (ev) => {
+  const b = ev.target.closest("[data-verify]"); if (!b || !me) return;
+  if (b.dataset.verify === "done") { await tryStartTrial(false); return; }
+  try { await sendVerification(me); toast("Link mandado para " + (me.email || "seu e-mail") + "."); }
+  catch (e) { toast(e && e.code === "auth/too-many-requests" ? "Já mandamos há pouco. Espere alguns minutos e olhe o spam." : "Não deu pra mandar agora. Tente de novo."); }
+});
 
 /* ================= CALCULADORA ================= */
 /* Função pura (testável): aplica a fórmula oficial do "Conta de verdade". */
@@ -1259,7 +1333,9 @@ function renderAccount() {
           ? '<div class="kv"><span class="k">Mês grátis</span><span>Terminou em ' + fmtDate(profile.trialEndsAt) + "</span></div>"
           : (profile.premiumSource === "none"
               ? '<div class="kv"><span class="k">Mês grátis</span><span>Já usado neste e-mail</span></div>'
-              : ""))
+              : (profile.premiumSource === "pending"
+                  ? '<div class="kv"><span class="k">Mês grátis</span><span>Liberado quando você confirmar o e-mail</span></div>'
+                  : "")))
       + '<p class="statLbl" style="margin-top:.55rem">Você está no plano grátis. Assine o Premium pra liberar tudo, sem limites.</p>';
   }
   $("subStatus").innerHTML = html;
@@ -1310,18 +1386,37 @@ $("btnSignOutAll").addEventListener("click", async () => {
 /* ---------- Excluir a própria conta ---------- */
 $("btnDeleteAccount").addEventListener("click", () => {
   $("delInput").value = ""; $("delConfirm").disabled = true;
+  $("delMpDone").checked = false;
+  $("delSubBox").classList.toggle("hidden", !hasPaidSubscription());
   $("delModal").classList.remove("hidden");
 });
 $("delCancel").addEventListener("click", () => { $("delModal").classList.add("hidden"); });
 $("delModal").addEventListener("click", (ev) => { if (ev.target === $("delModal")) $("delModal").classList.add("hidden"); });
-$("delInput").addEventListener("input", () => {
-  $("delConfirm").disabled = $("delInput").value.trim() !== "EXCLUIR";
-});
+/* Assinatura paga pelo Mercado Pago ainda valendo (não é o mês grátis). */
+function hasPaidSubscription() {
+  return !!(profile && profile.plan === "premium" && profile.premiumSource === "mercadopago" && isPremium());
+}
+function updateDelButton() {
+  $("delConfirm").disabled = $("delInput").value.trim() !== "EXCLUIR" || (hasPaidSubscription() && !$("delMpDone").checked);
+}
+$("delInput").addEventListener("input", updateDelButton);
+$("delMpDone").addEventListener("change", updateDelButton);
+$("delOpenMp").addEventListener("click", () => { window.open("https://www.mercadopago.com.br/subscriptions", "_blank", "noopener"); });
 $("delConfirm").addEventListener("click", async () => {
   if (!me) return;
   const user = me, uid = user.uid;
+  if (hasPaidSubscription() && !$("delMpDone").checked) return;
   $("delConfirm").disabled = true;
   try {
+    // 0) Avisa a conciliação que esta conta pediu exclusão (para conferir se a
+    //    assinatura foi mesmo cancelada no Mercado Pago).
+    if (profile && profile.premiumSource === "mercadopago") {
+      try {
+        await db.collection("subscriptionIntents").add({
+          uid: uid, email: user.email || "", plan: "exclusao", createdAt: serverNow()
+        });
+      } catch (e) { /* segue com a exclusão */ }
+    }
     // 1) Apaga todos os documentos das subcoleções (em lotes).
     const cols = ["orders", "filaments", "clients", "transactions", "settings"];
     for (const c of cols) {

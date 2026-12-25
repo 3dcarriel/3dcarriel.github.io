@@ -1,16 +1,28 @@
 rules_version = '2';
-// Regras do Sistema Premium 3DCarriel (versão de 25/12/2026).
+// Regras do Sistema Premium 3DCarriel (versão de 25/12/2026, revisão 2).
 // Ideia geral: cada pessoa só mexe nas próprias coisas, e os campos do plano
-// (plan, premiumSource, premiumUntil, trialEndsAt) só podem ser mudados pelo
+// (plan, premiumSource "mercadopago", premiumUntil) só podem ser mudados pelo
 // programa de conciliação, que usa a chave de administrador e não passa por
-// estas regras.
+// estas regras. Cada tipo de registro só aceita os campos do sistema, com
+// tamanho limitado, para ninguém encher o banco de lixo.
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn() { return request.auth != null; }
     function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
     function emailKey() { return request.auth.token.get('email', '').lower(); }
+    function emailVerified() { return request.auth.token.get('email_verified', false) == true; }
     function data() { return request.resource.data; }
+
+    // Texto opcional com tamanho máximo; número com valor razoável.
+    function txt(m, k, max) { return !(k in m) || (m[k] is string && m[k].size() <= max); }
+    function numOk(m, k) { return !(k in m) || (m[k] is number && m[k] > -1000000000 && m[k] < 1000000000); }
+    // createdAt: na criação, a hora do servidor; depois, não muda.
+    function createdOk() {
+      return resource == null
+        ? data().get('createdAt', null) == request.time
+        : data().get('createdAt', null) == resource.data.get('createdAt', null);
+    }
 
     // Premium pago e ainda válido, ou mês grátis ainda correndo.
     function isPremium(uid) {
@@ -21,13 +33,26 @@ service cloud.firestore {
                 && p.get('trialEndsAt', null) != null && p.trialEndsAt > request.time);
     }
 
+    // Marca do e-mail: não existia antes e passa a existir neste mesmo lote.
+    function trialMarkNew() {
+      return emailKey() != ''
+        && !exists(/databases/$(database)/documents/trialEmails/$(emailKey()))
+        && existsAfter(/databases/$(database)/documents/trialEmails/$(emailKey()));
+    }
+    function trialDatesOk() {
+      return data().trialStartedAt == request.time
+        && data().trialEndsAt is timestamp
+        && data().trialEndsAt <= request.time + duration.value(31, 'd');
+    }
+
     // ---------- Perfil ----------
     match /users/{uid} {
       allow read: if isOwner(uid);
 
-      // Criar o perfil: sempre no plano grátis. O mês grátis só é aceito se a
-      // marca do e-mail (trialEmails) ainda não existia e está sendo criada
-      // agora, no mesmo lote. E-mail que já usou o teste nasce sem teste.
+      // Criar o perfil: sempre no plano grátis. Três jeitos:
+      //  - "trial": e-mail confirmado + marca do e-mail criada agora (mês grátis);
+      //  - "pending": e-mail ainda não confirmado (mês grátis espera a confirmação);
+      //  - "none": sem mês grátis (e-mail já usou).
       allow create: if isOwner(uid)
         && data().keys().hasOnly(['name', 'email', 'plan', 'premiumSource', 'trialStartedAt',
                                   'trialEndsAt', 'premiumUntil', 'createdAt'])
@@ -37,42 +62,68 @@ service cloud.firestore {
         && data().premiumUntil == null
         && data().createdAt == request.time
         && (
-          (data().premiumSource == 'trial'
-            && emailKey() != ''
-            && data().trialStartedAt == request.time
-            && data().trialEndsAt is timestamp
-            && data().trialEndsAt <= request.time + duration.value(31, 'd')
-            && !exists(/databases/$(database)/documents/trialEmails/$(emailKey()))
-            && existsAfter(/databases/$(database)/documents/trialEmails/$(emailKey())))
+          (data().premiumSource == 'trial' && emailVerified() && trialDatesOk() && trialMarkNew())
           ||
-          (data().premiumSource == 'none'
+          (data().premiumSource in ['pending', 'none']
             && data().trialStartedAt == null
             && data().trialEndsAt == null)
         );
 
-      // Alterar: a pessoa só pode trocar o nome e o "sair de todos os aparelhos".
-      allow update: if isOwner(uid)
-        && data().diff(resource.data).affectedKeys().hasOnly(['name', 'sessionEpoch'])
-        && data().name is string && data().name.size() > 0 && data().name.size() <= 80
-        && (!('sessionEpoch' in data()) || data().sessionEpoch is int);
+      allow update: if isOwner(uid) && (
+        // a) trocar o nome e o "sair de todos os aparelhos"
+        (data().diff(resource.data).affectedKeys().hasOnly(['name', 'sessionEpoch'])
+          && data().name is string && data().name.size() > 0 && data().name.size() <= 80
+          && (!('sessionEpoch' in data()) || data().sessionEpoch is int))
+        ||
+        // b) e-mail acabou de ser confirmado: começa o mês grátis (uma vez por e-mail)
+        (resource.data.get('premiumSource', '') == 'pending'
+          && data().diff(resource.data).affectedKeys().hasOnly(['premiumSource', 'trialStartedAt', 'trialEndsAt'])
+          && data().premiumSource == 'trial'
+          && emailVerified() && trialDatesOk() && trialMarkNew())
+        ||
+        // c) o e-mail já tinha usado o mês grátis: fica sem
+        (resource.data.get('premiumSource', '') == 'pending'
+          && data().diff(resource.data).affectedKeys().hasOnly(['premiumSource'])
+          && data().premiumSource == 'none')
+      );
 
       // Excluir a própria conta continua liberado. Recriar não dá novo mês
       // grátis, porque a marca do e-mail fica guardada.
       allow delete: if isOwner(uid);
 
-      // Pedidos, rolos e clientes: só o dono.
-      match /orders/{id}    { allow read, write: if isOwner(uid); }
-      match /filaments/{id} { allow read, write: if isOwner(uid); }
-      match /clients/{id}   { allow read, write: if isOwner(uid); }
+      match /orders/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && createdOk()
+          && data().keys().hasOnly(['title', 'clientId', 'clientName', 'price', 'status', 'dueDate', 'notes', 'createdAt'])
+          && data().get('status', '') in ['Orçamento', 'Aprovado', 'Imprimindo', 'Acabamento', 'Entregue', 'Cancelado']
+          && txt(data(), 'title', 200) && txt(data(), 'clientId', 100) && txt(data(), 'clientName', 120)
+          && txt(data(), 'dueDate', 10) && txt(data(), 'notes', 2000) && numOk(data(), 'price');
+      }
+      match /filaments/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && createdOk()
+          && data().keys().hasOnly(['brand', 'material', 'color', 'cost', 'totalWeight', 'remainingWeight', 'createdAt'])
+          && txt(data(), 'brand', 80) && txt(data(), 'material', 80) && txt(data(), 'color', 80)
+          && numOk(data(), 'cost') && numOk(data(), 'totalWeight') && numOk(data(), 'remainingWeight');
+      }
+      match /clients/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && createdOk()
+          && data().keys().hasOnly(['name', 'contact', 'notes', 'createdAt'])
+          && txt(data(), 'name', 120) && txt(data(), 'contact', 200) && txt(data(), 'notes', 2000);
+      }
 
       // Financeiro: o dono lê e apaga. Lançar e editar é do Premium, com uma
       // exceção: a receita automática de pedido entregue ("pedido_<id>"),
       // que é gravada também no plano grátis.
       match /transactions/{id} {
         allow read, delete: if isOwner(uid);
-        allow create, update: if isOwner(uid)
+        allow create, update: if isOwner(uid) && createdOk()
+          && data().keys().hasOnly(['type', 'amount', 'description', 'category', 'date', 'orderId', 'createdAt'])
           && data().type in ['receita', 'despesa']
-          && (data().get('amount', 0) is number)
+          && data().get('amount', 0) is number && numOk(data(), 'amount')
+          && txt(data(), 'description', 300) && txt(data(), 'category', 80)
+          && txt(data(), 'date', 10) && txt(data(), 'orderId', 100)
           && (isPremium(uid)
               || (data().type == 'receita'
                   && data().get('orderId', '') is string
@@ -81,18 +132,28 @@ service cloud.firestore {
 
       // Configurações da tela (calculadora e aviso de pagamento em andamento).
       match /settings/{id} {
-        allow read: if isOwner(uid);
-        allow write: if isOwner(uid)
-          && data().keys().hasOnly(['calc', 'lastIntentAt', 'lastIntentPlan']);
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && id == 'app'
+          && data().keys().hasOnly(['calc', 'lastIntentAt', 'lastIntentPlan'])
+          && (!('calc' in data()) || (data().calc is map
+                && data().calc.keys().hasOnly(['peso', 'precoKg', 'horas', 'kw', 'kwh', 'desgaste', 'falhas',
+                                               'minutos', 'valorHora', 'embalagem', 'comissao', 'taxa', 'lucro'])
+                && numOk(data().calc, 'peso') && numOk(data().calc, 'precoKg') && numOk(data().calc, 'horas')
+                && numOk(data().calc, 'kw') && numOk(data().calc, 'kwh') && numOk(data().calc, 'desgaste')
+                && numOk(data().calc, 'falhas') && numOk(data().calc, 'minutos') && numOk(data().calc, 'valorHora')
+                && numOk(data().calc, 'embalagem') && numOk(data().calc, 'comissao') && numOk(data().calc, 'taxa')
+                && numOk(data().calc, 'lucro')))
+          && (!('lastIntentAt' in data()) || data().lastIntentAt is timestamp)
+          && (!('lastIntentPlan' in data()) || data().lastIntentPlan in ['mensal', 'anual']);
       }
     }
 
     // ---------- Marca de "já usou o mês grátis" (uma por e-mail) ----------
-    // Só pode ser criada pela própria pessoa, com o e-mail dela. Nunca muda,
-    // nunca é apagada pelo app.
+    // Só pode ser criada pela própria pessoa, com o e-mail dela já confirmado.
+    // Nunca muda, nunca é apagada pelo app.
     match /trialEmails/{email} {
       allow get: if signedIn() && email == emailKey();
-      allow create: if signedIn()
+      allow create: if signedIn() && emailVerified()
         && emailKey() != ''
         && email == emailKey()
         && data().keys().hasOnly(['uid', 'createdAt'])
@@ -102,11 +163,13 @@ service cloud.firestore {
     }
 
     // ---------- Pedidos de assinatura (lidos só pelo programa de conciliação) ----------
+    // O e-mail tem que ser o do login.
     match /subscriptionIntents/{id} {
       allow create: if signedIn()
         && data().keys().hasOnly(['uid', 'email', 'plan', 'preapprovalId', 'createdAt'])
         && data().uid == request.auth.uid
-        && data().plan in ['mensal', 'anual', 'retorno']
+        && data().email == request.auth.token.get('email', '')
+        && data().plan in ['mensal', 'anual', 'retorno', 'exclusao']
         && (!('preapprovalId' in data()) || (data().preapprovalId is string && data().preapprovalId.size() <= 100))
         && data().createdAt == request.time;
       allow read, update, delete: if false;
