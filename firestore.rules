@@ -1,0 +1,118 @@
+rules_version = '2';
+// Regras do Sistema Premium 3DCarriel (versão de 25/12/2026).
+// Ideia geral: cada pessoa só mexe nas próprias coisas, e os campos do plano
+// (plan, premiumSource, premiumUntil, trialEndsAt) só podem ser mudados pelo
+// programa de conciliação, que usa a chave de administrador e não passa por
+// estas regras.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+    function emailKey() { return request.auth.token.get('email', '').lower(); }
+    function data() { return request.resource.data; }
+
+    // Premium pago e ainda válido, ou mês grátis ainda correndo.
+    function isPremium(uid) {
+      let p = get(/databases/$(database)/documents/users/$(uid)).data;
+      return (p.get('plan', '') == 'premium'
+                && (p.get('premiumUntil', null) == null || p.premiumUntil > request.time))
+          || (p.get('premiumSource', '') == 'trial'
+                && p.get('trialEndsAt', null) != null && p.trialEndsAt > request.time);
+    }
+
+    // ---------- Perfil ----------
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+
+      // Criar o perfil: sempre no plano grátis. O mês grátis só é aceito se a
+      // marca do e-mail (trialEmails) ainda não existia e está sendo criada
+      // agora, no mesmo lote. E-mail que já usou o teste nasce sem teste.
+      allow create: if isOwner(uid)
+        && data().keys().hasOnly(['name', 'email', 'plan', 'premiumSource', 'trialStartedAt',
+                                  'trialEndsAt', 'premiumUntil', 'createdAt'])
+        && data().name is string && data().name.size() <= 80
+        && data().email == request.auth.token.get('email', '')
+        && data().plan == 'free'
+        && data().premiumUntil == null
+        && data().createdAt == request.time
+        && (
+          (data().premiumSource == 'trial'
+            && emailKey() != ''
+            && data().trialStartedAt == request.time
+            && data().trialEndsAt is timestamp
+            && data().trialEndsAt <= request.time + duration.value(31, 'd')
+            && !exists(/databases/$(database)/documents/trialEmails/$(emailKey()))
+            && existsAfter(/databases/$(database)/documents/trialEmails/$(emailKey())))
+          ||
+          (data().premiumSource == 'none'
+            && data().trialStartedAt == null
+            && data().trialEndsAt == null)
+        );
+
+      // Alterar: a pessoa só pode trocar o nome e o "sair de todos os aparelhos".
+      allow update: if isOwner(uid)
+        && data().diff(resource.data).affectedKeys().hasOnly(['name', 'sessionEpoch'])
+        && data().name is string && data().name.size() > 0 && data().name.size() <= 80
+        && (!('sessionEpoch' in data()) || data().sessionEpoch is int);
+
+      // Excluir a própria conta continua liberado. Recriar não dá novo mês
+      // grátis, porque a marca do e-mail fica guardada.
+      allow delete: if isOwner(uid);
+
+      // Pedidos, rolos e clientes: só o dono.
+      match /orders/{id}    { allow read, write: if isOwner(uid); }
+      match /filaments/{id} { allow read, write: if isOwner(uid); }
+      match /clients/{id}   { allow read, write: if isOwner(uid); }
+
+      // Financeiro: o dono lê e apaga. Lançar e editar é do Premium, com uma
+      // exceção: a receita automática de pedido entregue ("pedido_<id>"),
+      // que é gravada também no plano grátis.
+      match /transactions/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && data().type in ['receita', 'despesa']
+          && (data().get('amount', 0) is number)
+          && (isPremium(uid)
+              || (data().type == 'receita'
+                  && data().get('orderId', '') is string
+                  && id == 'pedido_' + data().get('orderId', '')));
+      }
+
+      // Configurações da tela (calculadora e aviso de pagamento em andamento).
+      match /settings/{id} {
+        allow read: if isOwner(uid);
+        allow write: if isOwner(uid)
+          && data().keys().hasOnly(['calc', 'lastIntentAt', 'lastIntentPlan']);
+      }
+    }
+
+    // ---------- Marca de "já usou o mês grátis" (uma por e-mail) ----------
+    // Só pode ser criada pela própria pessoa, com o e-mail dela. Nunca muda,
+    // nunca é apagada pelo app.
+    match /trialEmails/{email} {
+      allow get: if signedIn() && email == emailKey();
+      allow create: if signedIn()
+        && emailKey() != ''
+        && email == emailKey()
+        && data().keys().hasOnly(['uid', 'createdAt'])
+        && data().uid == request.auth.uid
+        && data().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // ---------- Pedidos de assinatura (lidos só pelo programa de conciliação) ----------
+    match /subscriptionIntents/{id} {
+      allow create: if signedIn()
+        && data().keys().hasOnly(['uid', 'email', 'plan', 'preapprovalId', 'createdAt'])
+        && data().uid == request.auth.uid
+        && data().plan in ['mensal', 'anual', 'retorno']
+        && (!('preapprovalId' in data()) || (data().preapprovalId is string && data().preapprovalId.size() <= 100))
+        && data().createdAt == request.time;
+      allow read, update, delete: if false;
+    }
+
+    // Qualquer outra coisa: fechado.
+    match /{document=**} { allow read, write: if false; }
+  }
+}
