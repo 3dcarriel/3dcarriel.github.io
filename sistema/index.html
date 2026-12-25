@@ -527,6 +527,9 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 const money = (v) => (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const num = (v) => { const n = parseFloat(String(v).replace(",", ".")); return isNaN(n) ? 0 : n; };
+/* Data de hoje no horário do aparelho (AAAA-MM-DD). O toISOString() usa o
+   horário de Londres e, no Brasil, depois das 21h já devolvia o dia seguinte. */
+const hojeISO = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const round2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
 const fmtDate = (t) => { if (!t) return "—"; const d = t.toDate ? t.toDate() : new Date(t); return d.toLocaleDateString("pt-BR"); };
 const daysLeft = (t) => { if (!t) return 0; const ms = (t.toDate ? t.toDate().getTime() : new Date(t).getTime()) - Date.now(); return Math.max(0, Math.ceil(ms / 86400000)); };
@@ -593,24 +596,42 @@ function hasPendingIntent() {
 }
 
 /* ---------- Perfil: criar no primeiro acesso (com trial) ---------- */
-async function ensureProfile(user) {
+/* O mês grátis vale UMA vez por e-mail. A marca fica em trialEmails/{email},
+   que ninguém consegue apagar nem alterar (regras do Firestore). O perfil com
+   teste só é aceito se for criado junto com essa marca, no mesmo lote.
+   Se o e-mail já usou o teste, a conta nasce no plano Grátis. */
+async function createProfile(user, name) {
   const ref = db.collection("users").doc(user.uid);
-  const snap = await ref.get();
-  if (snap.exists) return snap.data();
-  const now = new Date();
-  const end = new Date(now.getTime() + 30 * 86400000);
-  const p = {
-    name: user.displayName || "Cliente 3DCarriel",
+  const base = {
+    name: name || user.displayName || "Cliente 3DCarriel",
     email: user.email || "",
     plan: "free",
-    premiumSource: "trial",
-    trialStartedAt: TS.fromDate(now),
-    trialEndsAt: TS.fromDate(end),
     premiumUntil: null,
     createdAt: serverNow()
   };
-  await ref.set(p);
-  return p;
+  const key = (user.email || "").trim().toLowerCase();
+  if (key) {
+    try {
+      const end = new Date(Date.now() + 30 * 86400000);
+      const batch = db.batch();
+      batch.set(db.collection("trialEmails").doc(key), { uid: user.uid, createdAt: serverNow() });
+      batch.set(ref, Object.assign({}, base, { premiumSource: "trial", trialStartedAt: serverNow(), trialEndsAt: TS.fromDate(end) }));
+      await batch.commit();
+      return;
+    } catch (e) {
+      if (!(e && e.code === "permission-denied")) throw e;
+      // permission-denied aqui = este e-mail já usou o mês grátis.
+    }
+  }
+  await ref.set(Object.assign({}, base, { premiumSource: "none", trialStartedAt: null, trialEndsAt: null }));
+}
+async function ensureProfile(user, name) {
+  const ref = db.collection("users").doc(user.uid);
+  const snap = await ref.get();
+  if (snap.exists) return snap.data();
+  await createProfile(user, name);
+  const again = await ref.get();
+  return again.data();
 }
 
 /* ---------- Autenticação ---------- */
@@ -648,6 +669,12 @@ $("linkLogin").addEventListener("click", () => {
   $("switchToLogin").classList.add("hidden"); $("switchToRegister").classList.remove("hidden"); showAuthMsg("");
 });
 $("btnLogout").addEventListener("click", async () => { await auth.signOut(); });
+(function () {
+  const pl = new URLSearchParams(location.search).get("plano");
+  if (pl === "mensal" || pl === "anual") {
+    showAuthMsg("Pra assinar o plano " + (pl === "anual" ? "Anual" : "Mensal") + ", entre ou crie sua conta primeiro. Assim o pagamento fica ligado a ela.", true);
+  }
+})();
 
 auth.onAuthStateChanged(async (user) => {
   unsubs.forEach((u) => { try { u(); } catch (e) {} }); unsubs = [];
@@ -663,19 +690,8 @@ auth.onAuthStateChanged(async (user) => {
     return;
   }
   try {
-    if (pendingName) {
-      const ref0 = db.collection("users").doc(user.uid);
-      const s0 = await ref0.get();
-      if (!s0.exists) {
-        const now = new Date(); const end = new Date(now.getTime() + 30 * 86400000);
-        await ref0.set({
-          name: pendingName, email: user.email || "", plan: "free", premiumSource: "trial",
-          trialStartedAt: TS.fromDate(now), trialEndsAt: TS.fromDate(end), premiumUntil: null, createdAt: serverNow()
-        });
-      }
-      pendingName = null;
-    }
-    profile = await ensureProfile(user);
+    profile = await ensureProfile(user, pendingName);
+    pendingName = null;
     loginEpoch = (profile && typeof profile.sessionEpoch === "number") ? profile.sessionEpoch : 0;
   } catch (e) {
     showAuthMsg("Algo deu errado ao abrir sua conta. Saia e entre de novo.");
@@ -687,6 +703,8 @@ auth.onAuthStateChanged(async (user) => {
   $("appView").classList.remove("hidden");
   startListeners(user.uid);
   renderAll();
+  handleMpReturn();
+  handleWantedPlan();
 });
 
 /* ---------- Dados em tempo real ---------- */
@@ -794,7 +812,9 @@ function calcularPreco(v) {
   const base = custo + v.taxa;
   const empate = base / (1 - v.comissao / 100);
   const preco = base / (1 - v.comissao / 100 - v.lucro / 100);
-  return { filamento: filamento, energia: energia, desgaste: desgaste, falhas: falhas, tempo: tempo, custo: custo, empate: empate, preco: preco };
+  const lucro = preco * (v.lucro / 100);                       // o que fica de verdade pra você
+  const comissaoTaxa = preco * (v.comissao / 100) + v.taxa;     // o que vai pro marketplace
+  return { filamento: filamento, energia: energia, desgaste: desgaste, falhas: falhas, tempo: tempo, custo: custo, empate: empate, preco: preco, lucro: lucro, comissaoTaxa: comissaoTaxa };
 }
 let calcSaveTimer = null;
 function calcValues() {
@@ -808,7 +828,8 @@ function renderCalc() {
   const margemOk = (v.comissao + v.lucro) < 100;
   const frase = margemOk
     ? '<div class="calcPhrase">Cobre pelo menos <strong>' + money(r.preco) + "</strong> por esta peça.</div>" +
-      '<div class="calcSupport">Seu custo é ' + money(r.custo) + " e sobram " + money(r.preco - r.custo) + " de lucro.</div>"
+      '<div class="calcSupport">Seu custo é ' + money(r.custo) + ". Desse preço, " + money(r.comissaoTaxa) +
+      " vai pra comissão e taxa, e o seu lucro é " + money(r.lucro) + ".</div>"
     : '<div class="calcSupport"><span class="neg">A comissão + o lucro somam 100% ou mais — diminui um dos dois pra conta fechar.</span></div>';
   $("calcOut").innerHTML = frase +
     '<div class="line"><span>Filamento</span><span>' + money(r.filamento) + "</span></div>" +
@@ -878,7 +899,7 @@ $("orderForm").addEventListener("submit", async (ev) => {
     if (editing.order) {
       const old = data.orders.find((o) => o.id === editing.order);
       await col("orders").doc(editing.order).update(payload);
-      if (old && old.status !== "Entregue" && payload.status === "Entregue") await addOrderRevenue(payload);
+      if ((old && old.status === "Entregue") || payload.status === "Entregue") await syncOrderRevenue(editing.order, payload);
       toast("Pedido atualizado.");
     } else {
       if (!isPremium() && payload.status !== "Entregue" && payload.status !== "Cancelado" && activeOrders().length >= FREE_LIMITS.orders) {
@@ -886,22 +907,27 @@ $("orderForm").addEventListener("submit", async (ev) => {
       }
       payload.createdAt = serverNow();
       const ref = await col("orders").add(payload);
-      if (payload.status === "Entregue") await addOrderRevenue(payload);
-      void ref;
+      if (payload.status === "Entregue") await syncOrderRevenue(ref.id, payload);
       toast("Pedido salvo.");
     }
     resetOrderForm();
   } catch (e) { toast("Não deu pra salvar o pedido. Tente de novo."); }
 });
-async function addOrderRevenue(order) {
-  // A receita é registrada sempre (dado do usuário, na árvore dele);
-  // o que o plano Free bloqueia é a VISÃO do módulo Financeiro, não o registro.
+/* Cada pedido entregue tem UMA receita, com o código "pedido_" + id do pedido.
+   Entregou: cria ou atualiza. Saiu de Entregue ou foi excluído: apaga.
+   Assim, ir e voltar de "Entregue" ou mudar o preço não duplica nada. */
+function orderRevenueRef(orderId) { return col("transactions").doc("pedido_" + orderId); }
+async function syncOrderRevenue(orderId, order) {
   try {
-    await col("transactions").add({
-      type: "receita", amount: Number(order.price) || 0,
-      description: "Pedido entregue: " + order.title, category: "Vendas",
-      date: new Date().toISOString().slice(0, 10), createdAt: serverNow()
-    });
+    const ref = orderRevenueRef(orderId);
+    if (order && order.status === "Entregue") {
+      const snap = await ref.get();
+      const fields = { type: "receita", amount: Number(order.price) || 0, description: "Pedido entregue: " + order.title, category: "Vendas", orderId: orderId };
+      if (snap.exists) await ref.update(fields);
+      else await ref.set(Object.assign(fields, { date: hojeISO(), createdAt: serverNow() }));
+    } else {
+      await ref.delete();
+    }
   } catch (e) { /* silencioso: o pedido já foi salvo */ }
 }
 function resetOrderForm() {
@@ -937,7 +963,8 @@ $("ordersList").addEventListener("change", async (ev) => {
   const novo = el.value;
   try {
     await col("orders").doc(o.id).update({ status: novo });
-    if (o.status !== "Entregue" && novo === "Entregue") { await addOrderRevenue(Object.assign({}, o, { status: novo })); toast("Pedido entregue! O valor entrou no Financeiro. 🎉"); }
+    if (o.status !== "Entregue" && novo === "Entregue") { await syncOrderRevenue(o.id, Object.assign({}, o, { status: novo })); toast("Pedido entregue! O valor entrou no Financeiro. 🎉"); }
+    else if (o.status === "Entregue" && novo !== "Entregue") { await syncOrderRevenue(o.id, null); toast("O valor desse pedido saiu do Financeiro."); }
   } catch (e) { toast("Não deu pra mudar a situação. Tente de novo."); }
 });
 $("ordersList").addEventListener("click", async (ev) => {
@@ -953,7 +980,7 @@ $("ordersList").addEventListener("click", async (ev) => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   } else if (el.dataset.act === "del") {
     if (confirm("Excluir o pedido \"" + o.title + "\"?")) {
-      try { await col("orders").doc(o.id).delete(); toast("Pedido excluído."); } catch (e) { toast("Não deu pra excluir. Tente de novo."); }
+      try { await col("orders").doc(o.id).delete(); await syncOrderRevenue(o.id, null); toast("Pedido excluído."); } catch (e) { toast("Não deu pra excluir. Tente de novo."); }
     }
   }
 });
@@ -1071,7 +1098,7 @@ $("cliList").addEventListener("click", async (ev) => {
 });
 
 /* ================= FINANCEIRO (Premium) ================= */
-$("t_date").value = new Date().toISOString().slice(0, 10);
+$("t_date").value = hojeISO();
 $("txForm").addEventListener("submit", async (ev) => {
   ev.preventDefault(); if (!me) return;
   if (!isPremium()) { toast("O Financeiro é do plano Premium."); return; }
@@ -1090,7 +1117,7 @@ $("txForm").addEventListener("submit", async (ev) => {
   } catch (e) { toast("Não deu pra salvar. Tente de novo."); }
 });
 function resetTxForm() {
-  editing.transaction = null; $("txForm").reset(); $("t_date").value = new Date().toISOString().slice(0, 10);
+  editing.transaction = null; $("txForm").reset(); $("t_date").value = hojeISO();
   $("txFormTitle").textContent = "Anotar receita ou despesa"; $("txCancelEdit").classList.add("hidden");
   $("txSubmit").textContent = "Lançar receita/despesa";
 }
@@ -1132,6 +1159,37 @@ $("txList").addEventListener("click", async (ev) => {
 });
 
 /* ================= PLANOS ================= */
+/* Plano escolhido na página de links: /sistema/?plano=mensal ou ?plano=anual.
+   Depois do login a pessoa cai direto em Planos com o plano destacado. */
+const urlParams = new URLSearchParams(location.search);
+const wantedPlan = ["mensal", "anual"].indexOf(urlParams.get("plano")) >= 0 ? urlParams.get("plano") : null;
+/* Volta do Mercado Pago: ele devolve com ?preapproval_id=... Só anotamos o
+   código para o programa de conciliação conferir. Quem liga o Premium é
+   SEMPRE o programa (que fala com o Mercado Pago), nunca esta tela. */
+const mpReturnId = (urlParams.get("preapproval_id") || "").slice(0, 100);
+let mpReturnHandled = false;
+async function handleMpReturn() {
+  if (!me || !mpReturnId || mpReturnHandled) return;
+  mpReturnHandled = true;
+  try {
+    await db.collection("subscriptionIntents").add({
+      uid: me.uid, email: me.email || (profile && profile.email) || "", plan: "retorno", preapprovalId: mpReturnId, createdAt: serverNow()
+    });
+    await col("settings").doc("app").set({ lastIntentAt: serverNow() }, { merge: true });
+  } catch (e) { /* o programa de conciliação ainda acha pelo e-mail */ }
+  history.replaceState(null, "", location.pathname);
+  go("inicio");
+}
+let wantedPlanHandled = false;
+function handleWantedPlan() {
+  if (!me || !wantedPlan || wantedPlanHandled) return;
+  wantedPlanHandled = true;
+  go("planos");
+  document.querySelectorAll("[data-buy]").forEach((b) => {
+    if (b.dataset.buy === wantedPlan) { b.closest(".planCard").style.outline = "3px solid var(--orange)"; b.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  });
+  history.replaceState(null, "", location.pathname);
+}
 function renderPlans() {
   if (!me || !profile) return;
   let cur;
@@ -1144,7 +1202,8 @@ function renderPlans() {
     cur = "<strong>Seu plano: grátis (Free).</strong><br><span class='statLbl'>Pra começar: calculadora completa + até " + FREE_LIMITS.orders + " pedidos, " +
       FREE_LIMITS.filaments + " rolos e " + FREE_LIMITS.clients + " clientes. Assine o Premium pra liberar tudo e o Financeiro.</span>";
   }
-  $("planCurrent").innerHTML = cur;
+  $("planCurrent").innerHTML = cur + "<br><span class='statLbl'>No Mercado Pago, use o mesmo e-mail da sua conta (<strong>" +
+    esc(profile.email || me.email || "") + "</strong>) pra seu Premium ligar sozinho.</span>";
   $("planBanner").innerHTML = (hasPendingIntent() && !isPremium())
     ? '<div class="banner banner-wait">⏳ <strong>Estamos esperando o Mercado Pago confirmar seu pagamento.</strong> Pagou? Em alguns minutos seu Premium liga aqui sozinho.</div>'
     : "";
@@ -1198,7 +1257,9 @@ function renderAccount() {
     html = '<div class="kv"><span class="k">Plano</span><span>Grátis (Free)</span></div>'
       + (profile.premiumSource === "trial"
           ? '<div class="kv"><span class="k">Mês grátis</span><span>Terminou em ' + fmtDate(profile.trialEndsAt) + "</span></div>"
-          : "")
+          : (profile.premiumSource === "none"
+              ? '<div class="kv"><span class="k">Mês grátis</span><span>Já usado neste e-mail</span></div>'
+              : ""))
       + '<p class="statLbl" style="margin-top:.55rem">Você está no plano grátis. Assine o Premium pra liberar tudo, sem limites.</p>';
   }
   $("subStatus").innerHTML = html;
