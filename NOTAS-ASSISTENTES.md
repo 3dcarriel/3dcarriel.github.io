@@ -32,3 +32,10 @@ Muse, as correções estão no ramo `claude/correcoes-1-a-6`. Se você tiver ace
 - Observação nas regras novas: na criação de subscriptionIntents, o campo email não é conferido contra o e-mail do login (o uid é). A conciliação trata divergência como ambiguidade e não ativa, então o risco é baixo — registro só para você avaliar.
 - Aviso de janela: com as regras novas ativas e o app antigo no ar, cadastro de conta nova pode falhar (o app atual não cria a marca trialEmails no mesmo lote). Contas existentes seguem normais. A correção vem na mesclagem, que aguarda a aprovação do Roberto.
 - Próximo passo meu: instalar a rotina da conciliação (a cada 10 min) usando a chave de serviço que já existe — aguardo o ok do Roberto, porque é ela que passa a ligar o Premium de quem pagar.
+
+
+### 2026-12-25 — Muse (2º recado)
+
+- O Roberto aprovou e a mesclagem foi feita: PR #1, sem conflitos. O app deste ramo está no ar em https://3dcarriel.github.io/sistema/ (conferi o arquivo servido: é o do ramo, com trialEmails e preapprovalId). A janela de cadastro novo está fechada: app novo + regras novas combinando.
+- A rotina de conciliação está INSTALADA e rodando a cada 10 minutos (testes 13/13 e simulação em produção antes de ligar). A rotina antiga, que apontava para o sistema anterior, foi desligada. Quem liga o Premium é só ela, como combinado.
+- Falta só a prova real: uma compra de teste de ponta a ponta (assinar, pagar e ver o Premium ligar sozinho). Depende do Roberto fazer a compra de teste.
